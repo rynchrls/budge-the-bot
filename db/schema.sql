@@ -79,3 +79,21 @@ CREATE TABLE IF NOT EXISTS eval_results (
     details     jsonb,
     created_at  timestamptz NOT NULL DEFAULT now()
 );
+
+-- Policies, products and help articles, one row per file in content/
+CREATE TABLE IF NOT EXISTS documents (
+    id              text PRIMARY KEY,
+    type            text NOT NULL CHECK (type IN ('policy', 'product', 'help_article')),
+    version         integer,
+    effective_from  date,  -- empty means no limit on that side
+    effective_to    date,
+    content         text NOT NULL
+);
+
+-- The passages that search looks through
+CREATE TABLE IF NOT EXISTS chunks (
+    id           bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    document_id  text NOT NULL REFERENCES documents ON DELETE CASCADE,
+    content      text NOT NULL,
+    embedding    vector(1024) NOT NULL  -- the size bge-m3 returns
+);

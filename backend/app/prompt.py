@@ -1,9 +1,8 @@
 """The instructions for the prompt-only bot: every policy is in the prompt."""
 
 import json
-from pathlib import Path
 
-POLICIES_FOLDER = Path(__file__).resolve().parents[2] / "content" / "policies"
+from app.content import CONTENT_FOLDER, read_file
 
 # Change this whenever the prompt changes, so scores can be compared
 PROMPT_VERSION = "prompt-only-1"
@@ -106,13 +105,8 @@ def describe_store(order: dict) -> str:
 
 
 def load_policies() -> str:
-    files = sorted(POLICIES_FOLDER.glob("*/*.md"))
-    return "\n\n".join(remove_details(file.read_text("utf-8")) for file in files)
-
-
-def remove_details(text: str) -> str:
-    """Drop the block between the --- lines at the top of a content file."""
-    return text.split("---\n", 2)[2].strip()
+    files = sorted((CONTENT_FOLDER / "policies").glob("*/*.md"))
+    return "\n\n".join(read_file(file)[1] for file in files)
 
 
 def to_json(data: dict) -> str:

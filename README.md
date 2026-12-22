@@ -20,13 +20,14 @@ Work in progress. So far there is a database with 28 fake orders, a hello page, 
 
 ## Run it
 
-You need Docker, [uv](https://docs.astral.sh/uv/) and [Ollama](https://ollama.com/) with `ollama pull qwen3.5:9b`.
+You need Docker, [uv](https://docs.astral.sh/uv/) and [Ollama](https://ollama.com/) with `ollama pull qwen3.5:9b` and `ollama pull bge-m3`.
 
 ```sh
 cp .env.example .env
 docker compose up -d --wait
 cd backend
 uv run --env-file ../.env python -m app.setup_db
+uv run --env-file ../.env python -m app.load_content
 uv run --env-file ../.env uvicorn app.main:app --reload
 ```
 
