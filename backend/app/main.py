@@ -2,11 +2,21 @@ import os
 
 import psycopg
 from fastapi import FastAPI, Response
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import router
 
 app = FastAPI(title="Budge the Bot")
 app.include_router(router)
+# Online, the page has its own address, and browsers block it unless it is named here
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[os.environ["ALLOWED_ORIGIN"]]
+    if os.environ.get("ALLOWED_ORIGIN")
+    else [],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+)
 
 
 @app.get("/")

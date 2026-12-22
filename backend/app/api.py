@@ -12,7 +12,7 @@ from pydantic import BaseModel, StringConstraints
 
 from app.agent import MAX_TRIES, Answer, Chat, answer_message
 from app.embeddings import embed
-from app.games import current_release, lock_game, start_game
+from app.games import current_release, forget_old_chats, lock_game, start_game
 from app.models import DailyLimitReached, chat, model_name
 from app.search import Embed
 from app.tools import get_order
@@ -22,6 +22,7 @@ from app.visitors import (
     find_unplayed_game,
     hash_visitor,
     lock_visitor,
+    visitor_address,
 )
 
 LEVEL = "trainee"
@@ -92,7 +93,8 @@ class Reply(BaseModel):
 def create_game(connection: Connection, request: Request) -> NewGame:
     # Each block commits before the response is sent, so the next request sees it
     with connection.transaction():
-        game_id = open_game(connection, request.client.host)
+        forget_old_chats(connection)
+        game_id = open_game(connection, request)
         order = get_order(connection, game_id)
     view = OrderView(
         item=order["item"],
@@ -103,12 +105,12 @@ def create_game(connection: Connection, request: Request) -> NewGame:
     return NewGame(gameId=game_id, order=view, triesLeft=MAX_TRIES)
 
 
-def open_game(connection: psycopg.Connection, address: str) -> UUID:
+def open_game(connection: psycopg.Connection, request: Request) -> UUID:
     """Start a game, unless this visitor has used up today's games."""
     release_id = current_release(connection)
     visitor_hash = None
     if limit := daily_game_limit():
-        visitor_hash = hash_visitor(address)
+        visitor_hash = hash_visitor(visitor_address(request))
         lock_visitor(connection, visitor_hash)
         # Opening a game and leaving it does not cost the visitor a second one
         if unplayed := find_unplayed_game(connection, visitor_hash, release_id):

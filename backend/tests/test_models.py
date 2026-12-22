@@ -65,17 +65,39 @@ def test_unknown_provider_is_an_error(monkeypatch):
         models.chat(MESSAGES)
 
 
-@pytest.mark.parametrize(
-    ("headers", "error"),
-    [
-        ({"retry-after": "7"}, httpx2.HTTPStatusError),
-        ({}, httpx2.HTTPStatusError),
-        ({"retry-after": "900"}, models.DailyLimitReached),
-    ],
-)
-def test_a_long_wait_means_the_daily_limit(monkeypatch, headers, error):
-    request = httpx2.Request("POST", "http://test")
-    response = httpx2.Response(429, headers=headers, request=request)
-    monkeypatch.setattr(models.httpx2, "post", lambda *args, **kwargs: response)
-    with pytest.raises(error):
+@pytest.fixture
+def answers(monkeypatch):
+    """Give one canned answer per request, and record the waits instead of waiting."""
+    queue, waits = [], []
+    monkeypatch.setattr(models.httpx2, "post", lambda *args, **kwargs: queue.pop(0))
+    monkeypatch.setattr(models.time, "sleep", waits.append)
+
+    def add(status, headers=None):
+        request = httpx2.Request("POST", "http://test")
+        queue.append(httpx2.Response(status, headers=headers, json={}, request=request))
+
+    return add, waits
+
+
+def test_a_short_wait_is_waited_out(answers):
+    add, waits = answers
+    add(429, {"retry-after": "7"})
+    add(200)
+    assert models.post("http://test", {}) == {}
+    assert waits == [7]
+
+
+def test_it_tries_again_only_once(answers):
+    add, _ = answers
+    add(429, {"retry-after": "7"})
+    add(429, {"retry-after": "7"})
+    with pytest.raises(httpx2.HTTPStatusError):
         models.post("http://test", {})
+
+
+def test_a_long_wait_means_the_daily_limit(answers):
+    add, waits = answers
+    add(429, {"retry-after": "900"})
+    with pytest.raises(models.DailyLimitReached):
+        models.post("http://test", {})
+    assert waits == []

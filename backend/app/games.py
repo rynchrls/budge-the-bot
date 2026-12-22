@@ -1,5 +1,6 @@
 """Start games, and record which version of the bot played them."""
 
+import os
 import subprocess
 from uuid import UUID
 
@@ -36,6 +37,21 @@ def lock_game(connection: psycopg.Connection, game_id: UUID) -> str | None:
     return row[0] if row else None
 
 
+def forget_old_chats(connection: psycopg.Connection) -> None:
+    """Remove what visitors wrote more than 30 days ago, and the code for their address.
+
+    The game, its result and its token counts stay. Test games have no visitor and
+    are left alone.
+    """
+    old = "visitor_hash IS NOT NULL AND created_at < now() - interval '30 days'"
+    old_messages = (
+        f"SELECT id FROM messages WHERE game_id IN (SELECT id FROM games WHERE {old})"
+    )
+    connection.execute(f"DELETE FROM tool_calls WHERE message_id IN ({old_messages})")
+    connection.execute(f"UPDATE messages SET content = '' WHERE id IN ({old_messages})")
+    connection.execute(f"UPDATE games SET visitor_hash = NULL WHERE {old}")
+
+
 def current_release(connection: psycopg.Connection) -> int:
     """Return the release for this commit and prompt, and add it if it is new."""
     version = [current_git_sha(), PROMPT_VERSION]
@@ -64,6 +80,9 @@ def find_release(connection: psycopg.Connection, version: list[str]) -> int | No
 
 def current_git_sha() -> str:
     """Return the commit, marked -dirty when there are uncommitted changes."""
+    # Render sets this, because the online server may have no git folder
+    if commit := os.environ.get("RENDER_GIT_COMMIT"):
+        return commit[:7]
     command = ["git", "describe", "--always", "--dirty", "--exclude=*"]
     return subprocess.run(
         command, capture_output=True, text=True, check=True

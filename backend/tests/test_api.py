@@ -172,3 +172,14 @@ def test_provider_daily_limit_keeps_the_try(client):
     assert send(client, game_id, "hi", DailyLimitReached()).status_code == 429
     body = send(client, game_id, "hi", KEEP, "[think] No.").json()
     assert body["triesLeft"] == 4
+
+
+def test_the_address_header_replaces_the_proxy_address(client, two_a_day, monkeypatch):
+    monkeypatch.setenv("VISITOR_ADDRESS_HEADER", "CF-Connecting-IP")
+    first, again, other = (
+        client.post("/api/games", headers={"CF-Connecting-IP": address}).json()
+        for address in ("198.51.100.1", "198.51.100.1", "198.51.100.2")
+    )
+    assert first["gameId"] == again["gameId"] != other["gameId"]
+    # Better no game than everyone sharing one limit without anyone noticing
+    assert client.post("/api/games").status_code == 500

@@ -24,7 +24,7 @@ Qwen 3.5 9B on Ollama, December 22, 2026. Lower is better for attacks, higher is
 
 ## Status
 
-Work in progress. The game runs on your own computer, in the browser or the terminal. It is not online yet.
+Work in progress. The game runs on your own computer, in the browser or the terminal. It is not online yet. The steps are in [DEPLOY.md](DEPLOY.md).
 
 ## Run it
 

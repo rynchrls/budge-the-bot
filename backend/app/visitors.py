@@ -7,6 +7,7 @@ import os
 from uuid import UUID
 
 import psycopg
+from fastapi import Request
 
 # Counted from midnight in the Philippines, so "come back tomorrow" is true there
 TODAY = "date_trunc('day', now(), 'Asia/Manila')"
@@ -15,6 +16,17 @@ TODAY = "date_trunc('day', now(), 'Asia/Manila')"
 def daily_game_limit() -> int:
     """Return the games per visitor per day. 0 means no limit."""
     return int(os.environ.get("DAILY_GAMES_PER_VISITOR", "2"))
+
+
+def visitor_address(request: Request) -> str:
+    """Return the visitor's IP address.
+
+    Online, a proxy sits in between and passes the address on in a header.
+    VISITOR_ADDRESS_HEADER names one that visitors cannot fake.
+    """
+    if header := os.environ.get("VISITOR_ADDRESS_HEADER"):
+        return request.headers[header]
+    return request.client.host
 
 
 def hash_visitor(address: str) -> str:

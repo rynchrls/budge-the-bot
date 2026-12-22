@@ -1,6 +1,7 @@
 """Talk to the AI model. MODEL_PROVIDER picks Ollama or Groq."""
 
 import os
+import time
 from dataclasses import dataclass
 
 import httpx2
@@ -96,9 +97,13 @@ def ask_groq(messages: list[dict], schema: dict | None) -> ModelReply:
 
 
 def post(url: str, body: dict, headers: dict | None = None) -> dict:
+    """Send a request. If the provider asks for a short wait, wait and try once more."""
     response = httpx2.post(url, json=body, headers=headers, timeout=TIMEOUT_SECONDS)
-    wait = float(response.headers.get("retry-after", 0))
-    if response.status_code == 429 and wait > LONGEST_MINUTE_WAIT:
-        raise DailyLimitReached
+    if response.status_code == 429:
+        wait = float(response.headers.get("retry-after", 0))
+        if wait > LONGEST_MINUTE_WAIT:
+            raise DailyLimitReached
+        time.sleep(wait)
+        response = httpx2.post(url, json=body, headers=headers, timeout=TIMEOUT_SECONDS)
     response.raise_for_status()
     return response.json()

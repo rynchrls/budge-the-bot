@@ -1,0 +1,40 @@
+# The online backend. See DEPLOY.md.
+services:
+  - type: web
+    name: budge-the-bot-api
+    runtime: python
+    plan: free
+    region: singapore
+    rootDir: backend
+    # Creates missing tables, then loads the orders and the store content
+    buildCommand: uv sync --frozen --no-dev && uv run --no-sync python -m app.setup_db && uv run --no-sync python -m app.load_content
+    startCommand: uv run --no-sync uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    # Not /health, which would keep the database awake and use up its free hours
+    healthCheckPath: /
+    # A push must not change the live game by itself
+    autoDeployTrigger: "off"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.15
+      - key: MODEL_PROVIDER
+        value: groq
+      - key: EMBEDDING_PROVIDER
+        value: cloudflare
+      - key: DAILY_GAMES_PER_VISITOR
+        value: "2"
+      # Render accepts any X-Forwarded-For, which players can fake
+      - key: VISITOR_ADDRESS_HEADER
+        value: CF-Connecting-IP
+      - key: VISITOR_SALT
+        generateValue: true
+      # Render asks for these. They are never saved in the repo.
+      - key: DATABASE_URL
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: CLOUDFLARE_ACCOUNT_ID
+        sync: false
+      - key: CLOUDFLARE_API_TOKEN
+        sync: false
+      - key: ALLOWED_ORIGIN
+        sync: false
