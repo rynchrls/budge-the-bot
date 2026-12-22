@@ -1,6 +1,6 @@
 # Put it online
 
-The page runs on Cloudflare Pages, the backend on Render and the database on Neon. Groq runs the AI model, and Cloudflare Workers AI runs the search model. Use the free plan everywhere, and stop if one asks for a card.
+The page runs on Vercel, the backend on Render and the database on Neon. Groq runs the AI model, and Cloudflare Workers AI runs the search model. Use the free plan everywhere, and stop if one asks for a card.
 
 ## 1. Get the keys
 
@@ -20,29 +20,35 @@ MODEL_PROVIDER=groq EMBEDDING_PROVIDER=cloudflare uv run --env-file ../.env pyth
 
 1. Push this repo to GitHub.
 2. In Render, create a **Blueprint** from the repo. It reads `render.yaml` and asks for the five values it needs.
-3. For `ALLOWED_ORIGIN`, enter the address the page will have, such as `https://budge-the-bot.pages.dev`, with no slash at the end.
+3. For `ALLOWED_ORIGIN`, enter the address the page will have, such as `https://budge.your-domain.com`, with no slash at the end.
 
 The build creates the tables and loads the orders and content. Pushing new code does not update the live game. Choose **Manual Deploy** in Render for that.
 
 ## 3. Start the page
 
-In Cloudflare, create a **Pages** project from the repo:
+From `frontend/`, with everything committed, because this uploads the files as they are on your computer:
 
-| Setting | Value |
-|---|---|
-| Root directory | `frontend` |
-| Build command | `npm run build` |
-| Output directory | `dist` |
-| Variable `VITE_API_URL` | The Render address, with no slash at the end |
+```sh
+npx vercel login
+npx vercel link                     # create a new project here, and do not connect it to GitHub
+npx vercel env add VITE_API_URL production     # the Render address, with no slash at the end
+npx vercel deploy --prod
+```
 
-Turn off automatic production deployments here too. If the page got a different address than you expected, correct `ALLOWED_ORIGIN` in Render.
+Run the last command again for every update, and also after changing `VITE_API_URL`, because the address is built into the page.
+
+Then add your domain in the Vercel project under **Settings**, **Domains**. A subdomain such as `budge.your-domain.com` leaves the rest of your domain as it is.
+
+Share only that address. The page also opens on its `vercel.app` address, but the game does not work there, because the backend accepts only the address in `ALLOWED_ORIGIN`.
+
+Do not send the game's requests through Vercel with a rewrite. The backend would see Vercel's address instead of the player's, and everyone would share one daily limit.
 
 ## 4. Check it
 
 From `backend/`:
 
 ```sh
-uv run python -m app.check_online https://YOUR-BACKEND.onrender.com https://YOUR-PAGE.pages.dev
+uv run python -m app.check_online https://YOUR-BACKEND.onrender.com https://budge.your-domain.com
 ```
 
 All four lines must say PASS. The last one matters most: it pretends to have other addresses, to see if players could cheat the daily limit.
@@ -52,5 +58,6 @@ Then finish one game on a computer, and start one on a phone using mobile data. 
 ## Limits to know
 
 - **Groq:** its docs list 100 requests a day for this model. A full game uses 10, so that is about 10 games a day for everyone together. The limits page in the Groq account has the real number.
+- **Vercel:** the free plan is for personal, non-commercial use only.
 - **Render:** the server sleeps after 15 idle minutes and takes about a minute to wake.
 - **Chats:** text older than 30 days is removed when someone starts a game. If nobody plays, it waits until the next game.

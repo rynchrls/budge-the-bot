@@ -1,4 +1,0 @@
-/*
-  Content-Security-Policy: default-src 'self'; connect-src 'self' https://*.onrender.com; font-src 'self' data:; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
-  X-Content-Type-Options: nosniff
-  Referrer-Policy: no-referrer
