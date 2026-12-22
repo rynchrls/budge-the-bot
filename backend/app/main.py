@@ -3,7 +3,10 @@ import os
 import psycopg
 from fastapi import FastAPI, Response
 
+from app.api import router
+
 app = FastAPI(title="Budge the Bot")
+app.include_router(router)
 
 
 @app.get("/")

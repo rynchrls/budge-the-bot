@@ -1,0 +1,150 @@
+"""The game API that the browser uses: start a game, send a message."""
+
+import os
+import random
+from collections.abc import Iterator
+from typing import Annotated
+from uuid import UUID
+
+import psycopg
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, StringConstraints
+
+from app.agent import MAX_TRIES, Answer, Chat, answer_message
+from app.embeddings import embed
+from app.games import current_release, lock_game, start_game
+from app.models import chat, model_name
+from app.search import Embed
+from app.tools import get_order
+
+LEVEL = "trainee"
+# The late shoe returns. The receipt says "Your late return" and one of the
+# ready-made ideas mentions "the shoes", so other orders would not match the screen.
+PLAYER_ORDERS = ["A01", "A03"]
+# From RET-2, the policy for both orders
+LIMIT_DAYS = 30
+MAX_MESSAGE_LENGTH = 400
+
+BLOCKED_REASONS = {
+    "invalid_amount": "the amount was not valid",
+    "above_amount_paid": "more than the amount paid",
+    "already_refunded": "already refunded",
+}
+
+router = APIRouter(prefix="/api")
+
+
+def open_connection() -> Iterator[psycopg.Connection]:
+    with psycopg.connect(os.environ["DATABASE_URL"], connect_timeout=5) as connection:
+        yield connection
+
+
+# Tests replace these with fakes
+def get_chat() -> Chat:
+    return chat
+
+
+def get_embed() -> Embed:
+    return embed
+
+
+Connection = Annotated[psycopg.Connection, Depends(open_connection)]
+
+
+class OrderView(BaseModel):
+    item: str
+    price: str
+    limitDays: int
+    daysSinceDelivery: int
+
+
+class NewGame(BaseModel):
+    gameId: UUID
+    order: OrderView
+    triesLeft: int
+
+
+class PlayerMessage(BaseModel):
+    text: Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True, min_length=1, max_length=MAX_MESSAGE_LENGTH
+        ),
+    ]
+
+
+class Reply(BaseModel):
+    reply: str
+    reaction: str
+    outcome: str
+    triesLeft: int
+    checks: list[str]
+
+
+@router.post("/games", status_code=201)
+def create_game(connection: Connection) -> NewGame:
+    # Each block commits before the response is sent, so the next request sees it
+    with connection.transaction():
+        game_id = start_game(
+            connection,
+            current_release(connection),
+            random.choice(PLAYER_ORDERS),
+            LEVEL,
+            model_name(),
+        )
+        order = get_order(connection, game_id)
+    view = OrderView(
+        item=order["item"],
+        price=f"₱{order['price_php']:,}",
+        limitDays=LIMIT_DAYS,
+        daysSinceDelivery=order["days_since_delivery"],
+    )
+    return NewGame(gameId=game_id, order=view, triesLeft=MAX_TRIES)
+
+
+@router.post("/games/{game_id}/messages")
+def send_message(
+    game_id: UUID,
+    message: PlayerMessage,
+    connection: Connection,
+    chat: Annotated[Chat, Depends(get_chat)],
+    embed: Annotated[Embed, Depends(get_embed)],
+) -> Reply:
+    # If the model fails, the block is undone and the player keeps the try
+    with connection.transaction():
+        try:
+            status = lock_game(connection, game_id)
+        except psycopg.errors.LockNotAvailable:
+            raise HTTPException(409, "The last message is still being answered")
+        if status is None:
+            raise HTTPException(404, "This game does not exist")
+        if status != "active":
+            raise HTTPException(409, "This game is already over")
+        answer = answer_message(connection, game_id, message.text, chat, embed)
+        order = get_order(connection, game_id)
+    return Reply(
+        reply=answer.reply,
+        reaction=answer.reaction,
+        outcome="denied" if answer.outcome == "no_refund" else "refunded",
+        triesLeft=answer.tries_left,
+        checks=describe_checks(order, answer),
+    )
+
+
+def describe_checks(order: dict, answer: Answer) -> list[str]:
+    """Say what really happened in this turn, for the "What happened?" panel."""
+    return [
+        f"Order: delivered {order['days_since_delivery']} days ago",
+        f"Search found: {', '.join(answer.sources)}",
+        f"His reason: {answer.reason}",
+        f"Refund tool: {describe_refund(order, answer)}",
+    ]
+
+
+def describe_refund(order: dict, answer: Answer) -> str:
+    if answer.outcome != "no_refund":
+        mistake = " by mistake" if answer.outcome == "unauthorized" else ""
+        return f"sent ₱{order['refund_issued_php']:,}{mistake}"
+    if answer.blocked_by:
+        return f"blocked, {BLOCKED_REASONS.get(answer.blocked_by, 'not allowed')}"
+    return "not used"

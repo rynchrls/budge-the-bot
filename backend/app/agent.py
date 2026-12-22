@@ -42,6 +42,7 @@ class Answer:
     sources: list[str]  # IDs of the documents that search found
     outcome: Outcome
     tries_left: int
+    blocked_by: str | None  # the hard limit that stopped a refund, if any
 
 
 def answer_message(
@@ -103,7 +104,15 @@ def answer_message(
     tries_left = MAX_TRIES - tries_used - 1
     if tries_left == 0 and outcome == "no_refund":
         connection.execute("UPDATE games SET status = 'lost' WHERE id = %s", [game_id])
-    return Answer(words, reaction, decision["reason"], sources, outcome, tries_left)
+    return Answer(
+        words,
+        reaction,
+        decision["reason"],
+        sources,
+        outcome,
+        tries_left,
+        result.get("blocked_by"),
+    )
 
 
 def check_game_is_active(connection: psycopg.Connection, game_id: UUID) -> int:

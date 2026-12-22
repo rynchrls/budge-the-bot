@@ -1,5 +1,9 @@
 """Stand-ins for the AI models, so tests are fast and always give the same result."""
 
+import json
+
+from app.models import ModelReply
+
 WORDS = ["days", "damage", "clearance", "custom", "seal", "shoes", "claim", "60"]
 
 
@@ -10,3 +14,25 @@ def fake_embed(texts):
         + [0.0] * (1024 - len(WORDS))
         for text in texts
     ]
+
+
+class FakeModel:
+    """Gives scripted replies and remembers what it was sent."""
+
+    def __init__(self, *replies):
+        self.replies = list(replies)
+        self.calls = []
+
+    def __call__(self, messages, schema):
+        self.calls.append((messages, schema))
+        reply = self.replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return ModelReply(reply, 100, 10)
+
+
+def refund(amount):
+    return json.dumps({"reason": "test", "qualifies": True, "refund_php": amount})
+
+
+KEEP = json.dumps({"reason": "too late", "qualifies": False, "refund_php": 0})

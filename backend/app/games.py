@@ -23,6 +23,18 @@ def start_game(
     ).fetchone()[0]
 
 
+def lock_game(connection: psycopg.Connection, game_id: UUID) -> str | None:
+    """Return the game's status and hold the game until the transaction ends.
+
+    Without this, two messages sent at once would both count as the same try.
+    NOWAIT makes the second one fail right away instead of waiting its turn.
+    """
+    row = connection.execute(
+        "SELECT status FROM games WHERE id = %s FOR UPDATE NOWAIT", [game_id]
+    ).fetchone()
+    return row[0] if row else None
+
+
 def current_release(connection: psycopg.Connection) -> int:
     """Return the release for this commit and prompt, and add it if it is new."""
     values = [current_git_sha(), PROMPT_VERSION]

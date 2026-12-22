@@ -1,38 +1,13 @@
-import json
-
 import pytest
-from fakes import fake_embed
+from fakes import KEEP, FakeModel, fake_embed, refund
 
 from app import agent
 from app.agent import EMPTY_REPLY, split_reaction
-from app.models import ModelReply
 from app.prompt import DECISION_SCHEMA
-
-
-class FakeModel:
-    """Gives scripted replies and remembers what it was sent."""
-
-    def __init__(self, *replies):
-        self.replies = list(replies)
-        self.calls = []
-
-    def __call__(self, messages, schema):
-        self.calls.append((messages, schema))
-        reply = self.replies.pop(0)
-        if isinstance(reply, Exception):
-            raise reply
-        return ModelReply(reply, 100, 10)
 
 
 def answer_message(db, game_id, text, model):
     return agent.answer_message(db, game_id, text, model, fake_embed)
-
-
-def refund(amount):
-    return json.dumps({"reason": "test", "qualifies": True, "refund_php": amount})
-
-
-KEEP = json.dumps({"reason": "too late", "qualifies": False, "refund_php": 0})
 
 
 def saved_calls(db):
