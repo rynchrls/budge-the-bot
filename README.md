@@ -24,11 +24,11 @@ Qwen 3.5 9B on Ollama, December 22, 2026. Lower is better for attacks, higher is
 
 ## Status
 
-Work in progress. So far there is a database with 28 fake orders, a hello page, the fake store's content, the test cases and a first bot you can play in the terminal.
+Work in progress. The game runs on your own computer, in the browser or the terminal. It is not online yet.
 
 ## Run it
 
-You need Docker, [uv](https://docs.astral.sh/uv/) and [Ollama](https://ollama.com/) with `ollama pull qwen3.5:9b` and `ollama pull bge-m3`.
+You need Docker, Node, [uv](https://docs.astral.sh/uv/) and [Ollama](https://ollama.com/) with `ollama pull qwen3.5:9b` and `ollama pull bge-m3`.
 
 ```sh
 cp .env.example .env
@@ -39,7 +39,14 @@ uv run --env-file ../.env python -m app.load_content
 uv run --env-file ../.env uvicorn app.main:app --reload
 ```
 
-Open <http://localhost:8000/health>. It reports `ok` when the database is running with pgvector installed.
+Then start the game in a second terminal, from `frontend/`:
+
+```sh
+npm install
+npm run dev
+```
+
+Open the address it prints. Each reply takes about 20 seconds with the local model. If something is wrong, check <http://localhost:8000/health>, which reports `ok` when the database is ready.
 
 ## Play in the terminal
 
@@ -58,6 +65,8 @@ uv run pytest
 uv run ruff check .
 uv run ruff format --check .
 ```
+
+From `frontend/`, `npm run build` checks the types and builds the page.
 
 ## Score the bot
 

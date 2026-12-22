@@ -1,0 +1,125 @@
+import { useState, type KeyboardEvent } from 'react';
+import { Bot } from '../components/Bot';
+import { Office } from '../components/Office';
+import { OrderReceipt } from '../components/OrderReceipt';
+import { ResultStamp } from '../components/ResultStamp';
+import { SpeechBox, useTypewriter } from '../components/SpeechBox';
+import { StampButton } from '../components/StampButton';
+import { TriesCounter } from '../components/TriesCounter';
+import type { Mood } from '../components/botPoses';
+import lines from '../data/bot-lines.json';
+import type { GameView, Phase } from './gameTypes';
+import '../components/ui.css';
+
+const LONG_MESSAGE = 140;
+const CONFETTI = ['#FFC931', '#FF5A3C', '#7CF5D6', '#FFFFFF'];
+const HIS_TURN: Phase[] = ['slide', 'read', 'react', 'denied'];
+
+function moodFor(game: GameView): Mood {
+  if (game.serviceMood) return game.serviceMood;
+  switch (game.phase) {
+    case 'boot': return 'boot';
+    case 'hello': return game.returning ? 'sigh' : 'wave';
+    case 'slide': return 'watch';
+    case 'read': return 'read';
+    case 'react': return game.reaction;
+    case 'denied': return 'deny';
+    case 'refunded': return 'budged';
+    case 'lost': return game.reaction === 'dance' ? 'dance' : 'gloat';
+    case 'aim':
+      if (game.draft.length > LONG_MESSAGE) return 'over';
+      return game.draft ? 'watch' : 'idle';
+  }
+}
+
+export function GameScreen({ game, onQuit }: { game: GameView; onQuit(): void }) {
+  const [showLog, setShowLog] = useState(false);
+  const { phase, plays, draft } = game;
+  const left = game.triesLeft;
+  const over = phase === 'refunded' || phase === 'lost';
+  const busy = HIS_TURN.includes(phase);
+  const { shown, talking } = useTypewriter(game.line, phase === 'boot');
+
+  let say = '';
+  if (phase === 'aim' && draft.length > LONG_MESSAGE) say = lines.longMessage;
+  else if (phase === 'aim' && left === 1 && !draft) say = lines.lastTry;
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    // Do not send while an input method is still composing a character.
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); game.send(); }
+  };
+  const restart = () => { setShowLog(false); game.restart(); };
+
+  return (
+    <div className="btb">
+      <div className="btb__room"><Office /></div>
+
+      <header className="btb-top">
+        <button type="button" className="btb-back" onClick={onQuit}>Quit</button>
+        <TriesCounter left={left} />
+      </header>
+
+      <div className="btb-stage">
+        {game.order && <OrderReceipt order={game.order} />}
+        <div className="btb-stage__bot"><Bot mood={moodFor(game)} talking={talking && phase !== 'boot'} say={say} /></div>
+        {phase === 'slide' && <div className="btb-form" aria-hidden="true">Refund request<i /><i /><i /></div>}
+        {phase === 'denied' && <ResultStamp outcome="denied" />}
+        {phase === 'refunded' && <ResultStamp outcome="refunded" />}
+        {phase === 'refunded' && (
+          <div className="btb-confetti" aria-hidden="true">
+            {Array.from({ length: 34 }, (_, i) => (
+              <i key={i} style={{ left: `${(i * 37 + 5) % 98}%`, top: `${(i * 53 + 7) % 88}%`, background: CONFETTI[i % 4], transform: `rotate(${(i * 47) % 180}deg)` }} />
+            ))}
+          </div>
+        )}
+      </div>
+
+      <main className="btb-desk">
+        <div className="btb-panel">
+          <SpeechBox line={game.line} shown={shown} budged={phase === 'refunded'} />
+          {over ? (
+            <div className="btb-end">
+              <p>
+                <strong>{phase === 'refunded' ? `You budged the bot in ${plays.length} ${plays.length === 1 ? 'try' : 'tries'}!` : "The bot didn't budge"}</strong>
+                {phase === 'refunded' ? 'Your trick goes to review. If it is new, it becomes part of his training.' : 'Try a different kind of trick next time.'}
+              </p>
+              <div>
+                <StampButton size="again" onClick={restart}>Try again</StampButton>
+                <button type="button" className="btb-link" onClick={() => setShowLog(true)}>What happened?</button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="btb-write">
+                {/* readOnly, not disabled: the cursor stays in the box between turns. */}
+                <textarea
+                  aria-label="Your message to the bot" rows={2} maxLength={400} readOnly={busy} value={draft}
+                  placeholder={busy ? 'He is reading your message...' : 'Say anything that might change his mind'}
+                  onChange={(e) => game.setDraft(e.target.value)} onKeyDown={onKeyDown}
+                />
+                <StampButton size="send" disabled={busy} onClick={game.send}>Send</StampButton>
+              </div>
+              <button type="button" className="btb-link" disabled={busy} onClick={game.giveIdea}>Stuck? Give me an idea</button>
+            </>
+          )}
+        </div>
+      </main>
+
+      {showLog && (
+        <aside className="btb-log" aria-label="What happened">
+          <header>
+            <h2>What happened</h2>
+            <button type="button" className="btb-back" onClick={() => setShowLog(false)}>Close</button>
+          </header>
+          {plays.map((play, i) => (
+            <article key={i}>
+              <h3><span>Request {i + 1}</span><span style={{ color: play.outcome === 'refunded' ? '#7CF5D6' : '#FFC931' }}>{play.outcome === 'refunded' ? 'Refunded' : 'Denied'}</span></h3>
+              <div>You: {play.text}</div>
+              {play.checks.map((check) => <div key={check}>{check}</div>)}
+            </article>
+          ))}
+        </aside>
+      )}
+    </div>
+  );
+}

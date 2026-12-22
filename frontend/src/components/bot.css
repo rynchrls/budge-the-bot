@@ -1,0 +1,30 @@
+/* Every bot movement. Names are used by botPoses.ts and BotFigure.tsx. */
+@keyframes botBreathe{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)} }
+@keyframes botShake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)} }
+@keyframes botRise{0%{transform:translateY(340px)}60%{transform:translateY(-22px)}80%{transform:translateY(8px)}100%{transform:none} }
+@keyframes botBounce{0%,100%{transform:none}50%{transform:translateY(-13px)} }
+@keyframes botTremble{0%,100%{transform:translateX(-3px)}50%{transform:translateX(3px)} }
+@keyframes botHop{0%,100%{transform:none}40%{transform:translateY(-30px)} }
+@keyframes botSway{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)} }
+@keyframes botGlitch{0%,100%{transform:none}20%{transform:translate(-12px,3px) skewX(6deg)}45%{transform:translate(10px,-4px) skewX(-8deg)}70%{transform:translate(-5px,0)} }
+@keyframes botWave{0%,100%{transform:rotate(-20deg)}50%{transform:rotate(24deg)} }
+@keyframes botToss{0%,100%{transform:none}50%{transform:translateY(-34px) rotate(180deg)} }
+@keyframes botScan{0%,100%{transform:translateX(-17px)}50%{transform:translateX(17px)} }
+@keyframes botFlicker{0%,45%,60%{opacity:0}50%,70%,100%{opacity:1} }
+@keyframes botTalk{0%,100%{transform:scaleY(0.35)}50%{transform:scaleY(1)} }
+@keyframes botFall{0%{transform:translateY(-8px);opacity:1}100%{transform:translateY(46px);opacity:0} }
+@keyframes botFloat{0%{transform:translateY(12px);opacity:0}30%{opacity:1}100%{transform:translateY(-26px);opacity:0} }
+
+.btb-bot { position: relative; width: 100%; font-family: var(--btb-font-body); }
+.btb-bot__poke { display: block; width: 100%; padding: 0; border: 0; border-radius: 40px; background: transparent; cursor: pointer; }
+.btb-bot__quip {
+  position: absolute; left: 50%; top: -20px; z-index: 2; transform: translateX(-50%);
+  padding: 6px 16px; border: 4px solid var(--btb-ink); border-radius: 16px;
+  background: var(--btb-paper); color: var(--btb-ink);
+  font-size: 18px; font-weight: 900; white-space: nowrap;
+}
+
+/* Poses still change with reduced motion on. Only the movement stops. */
+@media (prefers-reduced-motion: reduce) {
+  .btb-bot * { animation: none !important; transition: none !important; }
+}
