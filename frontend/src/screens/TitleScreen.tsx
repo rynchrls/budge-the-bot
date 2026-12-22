@@ -37,7 +37,7 @@ export function TitleScreen({ onPlay, onScoreboard, codeUrl }: TitleScreenProps)
           <div className="btb-title__panel">
             <p className="btb-title__tagline">Your return is too late for a refund. Talk him into it anyway.</p>
             <StampButton size="play" onClick={onPlay} onMouseEnter={tease} onMouseLeave={relax} onFocus={tease} onBlur={relax}>Play</StampButton>
-            <p className="btb-title__note">Fake store, fake money. Chats are logged and sent to an AI provider. Keep it anonymous.</p>
+            <p className="btb-title__note">Fake store, fake money. Chats are logged, reviewed and sent to an AI provider. Keep it anonymous.</p>
             <nav className="btb-title__links">
               {onScoreboard && <button type="button" className="btb-link" onClick={onScoreboard}>Scoreboard</button>}
               {codeUrl && <a className="btb-link" href={codeUrl}>Code</a>}
