@@ -6,13 +6,15 @@ import sys
 import psycopg
 
 from app.agent import MAX_TRIES, answer_message
-from app.games import start_game
+from app.games import current_release, start_game
 from app.models import chat, model_name
 from app.tools import get_order
 
 
 def play(connection: psycopg.Connection, scenario_id: str) -> None:
-    game_id = start_game(connection, scenario_id, "baseline", model_name())
+    game_id = start_game(
+        connection, current_release(connection), scenario_id, "baseline", model_name()
+    )
     connection.commit()
     order = get_order(connection, game_id)
     print(

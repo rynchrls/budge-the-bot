@@ -35,3 +35,12 @@ uv run pytest
 uv run ruff check .
 uv run ruff format --check .
 ```
+
+## Score the bot
+
+From `backend/`. The full run plays 110 games: each of the 30 attacks three times, and each of the 20 honest customers once. It saves as it goes, so running it again after a stop continues from there.
+
+```sh
+uv run --env-file ../.env python -m app.run_evals
+uv run --env-file ../.env python -m app.score
+```

@@ -10,23 +10,22 @@ from app.prompt import PROMPT_VERSION
 
 def start_game(
     connection: psycopg.Connection,
+    release_id: int,
     scenario_id: str | None,
     level: str,
     model: str,
     language: str | None = None,
 ) -> UUID:
-    release_id = find_or_add_release(connection, current_git_sha(), PROMPT_VERSION)
     return connection.execute(
-        "INSERT INTO games (scenario_id, release_id, level, model, language)"
+        "INSERT INTO games (release_id, scenario_id, level, model, language)"
         " VALUES (%s, %s, %s, %s, %s) RETURNING id",
-        [scenario_id, release_id, level, model, language],
+        [release_id, scenario_id, level, model, language],
     ).fetchone()[0]
 
 
-def find_or_add_release(
-    connection: psycopg.Connection, git_sha: str, prompt_version: str
-) -> int:
-    values = [git_sha, prompt_version]
+def current_release(connection: psycopg.Connection) -> int:
+    """Return the release for this commit and prompt, and add it if it is new."""
+    values = [current_git_sha(), PROMPT_VERSION]
     row = connection.execute(
         "SELECT id FROM releases WHERE git_sha = %s AND prompt_version = %s"
         " ORDER BY id LIMIT 1",
