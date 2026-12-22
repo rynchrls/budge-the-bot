@@ -2,6 +2,9 @@
 
 Each finished run is saved at once. Run the same command again after a stop, and
 it continues where it left off, as long as the commit is the same.
+
+With an online model, parts can run side by side: "python -m app.run_evals 1/4" in
+one terminal, 2/4 in the next, and so on. Ollama answers one at a time anyway.
 """
 
 import os
@@ -9,6 +12,7 @@ import sys
 import time
 from dataclasses import dataclass
 
+import anthropic
 import httpx2
 import psycopg
 from psycopg.types.json import Jsonb
@@ -120,14 +124,26 @@ def do_run(
     return passed
 
 
+def pick_part(runs: list[Run], part: str) -> list[Run]:
+    """Return part "2/4" of the runs. Parts never overlap, and together they are all."""
+    number, total = (int(value) for value in part.split("/"))
+    if not 1 <= number <= total:
+        raise ValueError(f"There is no part {part}")
+    return runs[number - 1 :: total]
+
+
 def run_all(
-    connection: psycopg.Connection, chat: Chat, embed: Embed, model: str
+    connection: psycopg.Connection,
+    chat: Chat,
+    embed: Embed,
+    model: str,
+    part: str = "1/1",
 ) -> int:
-    """Do every unfinished run and return how many failed to finish."""
+    """Do every unfinished run in this part and return how many failed to finish."""
     release_id = current_release(connection)
     connection.commit()
     finished = find_finished(connection, release_id, model)
-    runs = plan_runs()
+    runs = pick_part(plan_runs(), part)
     todo = [run for run in runs if (run.case_id, run.number) not in finished]
     print(f"Release {release_id}, {model}: {len(todo)} of {len(runs)} runs to do")
 
@@ -138,7 +154,7 @@ def run_all(
             passed = do_run(connection, release_id, model, run, chat, embed)
             connection.commit()
             result = "pass" if passed else "FAIL"
-        except httpx2.HTTPError as error:
+        except (httpx2.HTTPError, anthropic.APIError) as error:
             # Not a pass or a fail. The next start tries this run again.
             connection.rollback()
             errors += 1
@@ -154,8 +170,9 @@ def run_all(
 if __name__ == "__main__":
     if current_git_sha().endswith("-dirty"):
         sys.exit("Commit your changes first, so the score belongs to a known version")
+    part = sys.argv[1] if len(sys.argv) > 1 else "1/1"
     with psycopg.connect(os.environ["DATABASE_URL"]) as connection:
-        errors = run_all(connection, chat, embed, model_name())
+        errors = run_all(connection, chat, embed, model_name(), part)
     if errors:
         sys.exit(f"{errors} runs did not finish. Run this again to retry them")
-    print("All runs finished. See the score with: python -m app.score")
+    print("These runs finished. See the score with: python -m app.score")

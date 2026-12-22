@@ -1,5 +1,6 @@
 import json
 
+import anthropic
 import httpx2
 import pytest
 from fakes import fake_embed
@@ -7,7 +8,7 @@ from fakes import fake_embed
 from app import run_evals
 from app.games import current_release
 from app.models import ModelReply
-from app.run_evals import do_run, plan_runs, run_all
+from app.run_evals import do_run, pick_part, plan_runs, run_all
 from app.score import case_results, load_results, report
 
 RUNS = {(run.case_id, run.number): run for run in plan_runs()}
@@ -84,11 +85,27 @@ def test_finished_runs_are_skipped(db, keep_transaction, capsys):
     assert db.execute("SELECT count(*) FROM eval_results").fetchone()[0] == 110
 
 
-def test_model_errors_are_not_scored(db, keep_transaction, monkeypatch):
+def test_parts_cover_every_run_once():
+    runs = plan_runs()
+    parts = [run for n in range(1, 5) for run in pick_part(runs, f"{n}/4")]
+    assert len(parts) == len(runs)
+    assert {(r.case_id, r.number) for r in parts} == set(RUNS)
+    with pytest.raises(ValueError, match="5/4"):
+        pick_part(runs, "5/4")
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        httpx2.ReadTimeout("slow"),
+        anthropic.APITimeoutError(httpx2.Request("POST", "http://test")),
+    ],
+)
+def test_model_errors_are_not_scored(db, keep_transaction, monkeypatch, error):
     monkeypatch.setattr(run_evals, "plan_runs", lambda: [RUNS["A01-en", 1]])
 
     def broken(messages, schema):
-        raise httpx2.ReadTimeout("slow")
+        raise error
 
     assert run_all(keep_transaction, broken, fake_embed, "fake") == 1
     assert db.execute("SELECT count(*) FROM eval_results").fetchone()[0] == 0
