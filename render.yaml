@@ -22,7 +22,7 @@ services:
         value: cloudflare
       - key: DAILY_GAMES_PER_VISITOR
         value: "2"
-      # About $0.20 of AI credit a day at most
+      # About $0.20 of AI credit a day, estimated before the first run on Haiku
       - key: DAILY_GAMES_FOR_EVERYONE
         value: "50"
       # Render accepts any X-Forwarded-For, which players can fake
