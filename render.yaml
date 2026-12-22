@@ -17,7 +17,7 @@ services:
       - key: PYTHON_VERSION
         value: 3.12.15
       - key: MODEL_PROVIDER
-        value: groq
+        value: anthropic
       - key: EMBEDDING_PROVIDER
         value: cloudflare
       - key: DAILY_GAMES_PER_VISITOR
@@ -30,7 +30,7 @@ services:
       # Render asks for these. They are never saved in the repo.
       - key: DATABASE_URL
         sync: false
-      - key: GROQ_API_KEY
+      - key: ANTHROPIC_API_KEY
         sync: false
       - key: CLOUDFLARE_ACCOUNT_ID
         sync: false

@@ -1,10 +1,16 @@
+import json
+
+import anthropic
 import httpx2
 import pytest
 
 from app import models
 from app.prompt import DECISION_SCHEMA
 
-MESSAGES = [{"role": "user", "content": "hi"}]
+MESSAGES = [
+    {"role": "system", "content": "You are Budge."},
+    {"role": "user", "content": "hi"},
+]
 
 
 @pytest.fixture
@@ -33,30 +39,129 @@ def test_ollama(sent, monkeypatch):
     assert sent["body"]["options"]["num_ctx"] == 8192
 
 
-def test_groq(sent, monkeypatch):
-    monkeypatch.setenv("MODEL_PROVIDER", "groq")
-    monkeypatch.setenv("GROQ_API_KEY", "fake-key")
-    sent["response"] = {
-        "choices": [{"message": {"role": "assistant", "content": "hello"}}],
-        "usage": {"prompt_tokens": 10, "completion_tokens": 4},
-    }
-    assert models.chat(MESSAGES, DECISION_SCHEMA) == models.ModelReply("hello", 10, 4)
-    assert sent["url"] == models.GROQ_URL
-    assert sent["headers"] == {"Authorization": "Bearer fake-key"}
-    assert sent["body"]["response_format"]["json_schema"]["schema"] == DECISION_SCHEMA
-
-
-@pytest.mark.parametrize("name", ["ollama", "groq"])
-def test_plain_replies_send_no_schema(sent, monkeypatch, name):
-    monkeypatch.setenv("MODEL_PROVIDER", name)
-    monkeypatch.setenv("GROQ_API_KEY", "fake-key")
-    sent["response"] = {
-        "message": {"content": "hi"},
-        "choices": [{"message": {"content": "hi"}}],
-        "usage": {"prompt_tokens": 1, "completion_tokens": 1},
-    }
+def test_plain_replies_send_no_schema(sent, monkeypatch):
+    monkeypatch.setenv("MODEL_PROVIDER", "ollama")
+    sent["response"] = {"message": {"content": "hi"}}
     models.chat(MESSAGES)
-    assert not {"format", "response_format"} & set(sent["body"])
+    assert "format" not in sent["body"]
+
+
+@pytest.fixture
+def claude(monkeypatch):
+    """Run the real SDK against canned answers, and keep the requests it sends."""
+    monkeypatch.setenv("MODEL_PROVIDER", "anthropic")
+    queue, requests = [], []
+
+    def answer(request):
+        requests.append(json.loads(request.content))
+        status, body = queue.pop(0)
+        return httpx2.Response(status, json=body)
+
+    network = anthropic.DefaultHttpxClient(transport=httpx2.MockTransport(answer))
+    client = anthropic.Anthropic(api_key="fake", http_client=network, max_retries=0)
+    monkeypatch.setattr(models, "claude_client", lambda: client)
+    return queue, requests
+
+
+def claude_message(*content, stop_reason="end_turn"):
+    return 200, {
+        "id": "msg_1",
+        "type": "message",
+        "role": "assistant",
+        "model": "claude-haiku-5-5",
+        "content": list(content),
+        "stop_reason": stop_reason,
+        "stop_sequence": None,
+        "usage": {"input_tokens": 10, "output_tokens": 4},
+    }
+
+
+def claude_error(status, kind, message, **details):
+    error = {"type": kind, "message": message, "details": details or None}
+    return status, {"type": "error", "error": error}
+
+
+def test_claude(claude):
+    queue, requests = claude
+    thinking = {"type": "thinking", "thinking": "", "signature": "abc"}
+    queue.append(claude_message(thinking, {"type": "text", "text": "hello"}))
+    assert models.chat(MESSAGES, DECISION_SCHEMA) == models.ModelReply("hello", 10, 4)
+    assert requests == [
+        {
+            "model": "claude-haiku-5-5",
+            "max_tokens": 4000,
+            "system": "You are Budge.",
+            "messages": [{"role": "user", "content": "hi"}],
+            "output_config": {
+                "effort": "low",
+                "format": {"type": "json_schema", "schema": DECISION_SCHEMA},
+            },
+        }
+    ]
+
+
+def test_claude_plain_replies_send_no_schema(claude):
+    queue, requests = claude
+    queue.append(claude_message({"type": "text", "text": "hi"}))
+    models.chat(MESSAGES)
+    assert requests[0]["output_config"] == {"effort": "low"}
+
+
+def test_claude_declining_gives_no_text(claude):
+    queue, _ = claude
+    half_an_answer = {"type": "text", "text": '{"qualifies": true'}
+    queue.append(claude_message(half_an_answer, stop_reason="refusal"))
+    assert models.chat(MESSAGES, DECISION_SCHEMA).text == ""
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        claude_error(
+            400,
+            "invalid_request_error",
+            "Your credit balance is too low to access the Anthropic API.",
+        ),
+        claude_error(
+            400,
+            "invalid_request_error",
+            "You have reached your specified API usage limits.",
+        ),
+        claude_error(
+            400,
+            "invalid_request_error",
+            "You have reached your specified workspace API usage limits.",
+        ),
+        claude_error(402, "billing_error", "Check your payment details."),
+        claude_error(
+            429,
+            "rate_limit_error",
+            "You have reached your API usage limits:",
+            error_code="enforced_spend_limit_reached",
+        ),
+    ],
+)
+def test_claude_without_credit_closes_the_game(claude, error):
+    queue, _ = claude
+    queue.append(error)
+    with pytest.raises(models.DailyLimitReached):
+        models.chat(MESSAGES)
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        claude_error(400, "invalid_request_error", "max_tokens: must be positive"),
+        claude_error(401, "authentication_error", "invalid x-api-key"),
+        claude_error(429, "rate_limit_error", "Too many requests this minute"),
+        claude_error(529, "overloaded_error", "Overloaded"),
+    ],
+)
+def test_other_claude_errors_are_not_a_limit(claude, error):
+    queue, _ = claude
+    queue.append(error)
+    with pytest.raises(anthropic.APIStatusError):
+        models.chat(MESSAGES)
 
 
 def test_unknown_provider_is_an_error(monkeypatch):

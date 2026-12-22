@@ -1,7 +1,5 @@
 # Put it online
 
-> **Not ready yet.** These steps describe the switch from Groq to Claude Haiku 5.5. The code and `render.yaml` still use Groq, so do not deploy until that change is in and this note is gone.
-
 The page runs on Vercel, the backend on Render and the database on Neon. Claude Haiku 5.5 on the Anthropic API is the AI model, and Cloudflare Workers AI runs the search model.
 
 The Anthropic API uses prepaid credit. Use the free plan everywhere else, and stop if one asks for a card.
