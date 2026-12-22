@@ -50,7 +50,6 @@ def test_player_orders_match_the_screen(db):
     for order, correct_refund, policy, playable in rows:
         assert (correct_refund, policy, playable) == (0, "RET-2", True)
         assert order["days_since_delivery"] > api.LIMIT_DAYS
-        assert "shoes" in order["item"]
 
 
 def test_denied(client):

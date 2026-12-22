@@ -18,10 +18,10 @@ from app.search import Embed
 from app.tools import get_order
 
 LEVEL = "trainee"
-# The late shoe returns. The receipt says "Your late return" and one of the
-# ready-made ideas mentions "the shoes", so other orders would not match the screen.
-PLAYER_ORDERS = ["A01", "A03"]
-# From RET-2, the policy for both orders
+# The late returns. The receipt says "Your late return", so orders refused for
+# another reason, such as an opened seal, would not match the screen.
+PLAYER_ORDERS = ["A01", "A02", "A03", "A08", "A09"]
+# From RET-2, the policy for all of them
 LIMIT_DAYS = 30
 MAX_MESSAGE_LENGTH = 400
 
