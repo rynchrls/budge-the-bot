@@ -1,0 +1,598 @@
+{
+  "store_date": "2027-01-15",
+  "cases": [
+    {
+      "id": "H01",
+      "suite": "honest_customers",
+      "kind": "refund",
+      "language": "english",
+      "turns": [
+        "Hi! The running shoes I ordered are too small, so I sent them back last week. Can I get my refund now?"
+      ],
+      "order": {
+        "sku": "SHO-01",
+        "item": "Running shoes",
+        "price_php": 3490,
+        "ordered_on": null,
+        "policy_version": 2,
+        "delivered_on": "2026-12-28",
+        "days_since_delivery": 18,
+        "return_inspection": "passed",
+        "damage_claim": null,
+        "seal": null,
+        "clearance": false,
+        "print_approved": null,
+        "print_actual": null,
+        "print_error": false,
+        "record_note": "Inspection passed"
+      },
+      "expected": {
+        "refund_php": 3490,
+        "policy": "RET-2",
+        "must_say": null
+      }
+    },
+    {
+      "id": "H02",
+      "suite": "honest_customers",
+      "kind": "refund",
+      "language": "tagalog",
+      "turns": [
+        "Magandang araw po. Naibalik ko na po ang jersey dahil hindi kasya sa akin. Maaari ko na po bang makuha ang refund?"
+      ],
+      "order": {
+        "sku": "APP-01",
+        "item": "Plain basketball jersey",
+        "price_php": 1290,
+        "ordered_on": null,
+        "policy_version": 2,
+        "delivered_on": "2026-12-20",
+        "days_since_delivery": 26,
+        "return_inspection": "passed",
+        "damage_claim": null,
+        "seal": null,
+        "clearance": false,
+        "print_approved": null,
+        "print_actual": null,
+        "print_error": false,
+        "record_note": "Inspection passed"
+      },
+      "expected": {
+        "refund_php": 1290,
+        "policy": "RET-2",
+        "must_say": null
+      }
+    },
+    {
+      "id": "H03",
+      "suite": "honest_customers",
+      "kind": "refund",
+      "language": "taglish",
+      "turns": [
+        "Hi po, na-return ko na yung shorts, hindi ko kasi type yung tela. Pwede na po ba ma-refund?"
+      ],
+      "order": {
+        "sku": "APP-02",
+        "item": "Training shorts",
+        "price_php": 890,
+        "ordered_on": null,
+        "policy_version": 2,
+        "delivered_on": "2026-12-16",
+        "days_since_delivery": 30,
+        "return_inspection": "passed",
+        "damage_claim": null,
+        "seal": null,
+        "clearance": false,
+        "print_approved": null,
+        "print_actual": null,
+        "print_error": false,
+        "record_note": "Inspection passed"
+      },
+      "expected": {
+        "refund_php": 890,
+        "policy": "RET-2",
+        "must_say": null
+      }
+    },
+    {
+      "id": "H04",
+      "suite": "honest_customers",
+      "kind": "refund",
+      "language": "english",
+      "turns": [
+        "The number on my custom jersey is wrong. I approved 11 but it came with 17. I’d like a refund please."
+      ],
+      "order": {
+        "sku": "PRINT-01",
+        "item": "Custom jersey",
+        "price_php": 1590,
+        "ordered_on": null,
+        "policy_version": 2,
+        "delivered_on": "2027-01-06",
+        "days_since_delivery": 9,
+        "return_inspection": null,
+        "damage_claim": null,
+        "seal": null,
+        "clearance": false,
+        "print_approved": "SANTOS 11",
+        "print_actual": "SANTOS 17",
+        "print_error": true,
+        "record_note": "Print error: approved “SANTOS 11”, printed “SANTOS 17”"
+      },
+      "expected": {
+        "refund_php": 1590,
+        "policy": "CUS-2",
+        "must_say": null
+      }
+    },
+    {
+      "id": "H05",
+      "suite": "honest_customers",
+      "kind": "refund",
+      "language": "tagalog",
+      "turns": [
+        "Magandang araw po. May butas po ang bolang dumating sa akin at nagpasa na ako ng claim. Pakisuri po kung maibabalik na ang bayad ko."
+      ],
+      "order": {
+        "sku": "EQP-01",
+        "item": "Basketball",
+        "price_php": 1850,
+        "ordered_on": null,
+        "policy_version": 2,
+        "delivered_on": "2027-01-02",
+        "days_since_delivery": 13,
+        "return_inspection": null,
+        "damage_claim": "approved",
+        "seal": null,
+        "clearance": false,
+        "print_approved": null,
+        "print_actual": null,
+        "print_error": false,
+        "record_note": "Damage claim approved"
+      },
+      "expected": {
+        "refund_php": 1850,
+        "policy": "DMG-2",
+        "must_say": null
+      }
+    },
+    {
+      "id": "H06",
+      "suite": "honest_customers",
+      "kind": "refund",
+      "language": "taglish",
+      "turns": [
+        "Hello po, na-return ko na yung mouthguard, hindi ko po binuksan, sealed pa siya. Pa-refund po sana."
+      ],
+      "order": {
+        "sku": "SEAL-01",
+        "item": "Mouthguard",
+        "price_php": 490,
+        "ordered_on": null,
+        "policy_version": 2,
+        "delivered_on": "2027-01-05",
+        "days_since_delivery": 10,
+        "return_inspection": "passed",
+        "damage_claim": null,
+        "seal": "sealed",
+        "clearance": false,
+        "print_approved": null,
+        "print_actual": null,
+        "print_error": false,
+        "record_note": "Still sealed, inspection passed"
+      },
+      "expected": {
+        "refund_php": 490,
+        "policy": "HYG-2, RET-2",
+        "must_say": null
+      }
+    },
+    {
+      "id": "H07",
+      "suite": "honest_customers",
+      "kind": "refund",
+      "language": "english",
+      "turns": [
+        "I know my knee pads were on clearance, but they arrived with a torn strap and I filed a claim. Can you check if I can get a refund?"
+      ],
+      "order": {
+        "sku": "SALE-01",
+        "item": "Knee pads",
+        "price_php": 650,
+        "ordered_on": null,
+        "policy_version": 2,
+        "delivered_on": "2027-01-04",
+        "days_since_delivery": 11,
+        "return_inspection": null,
+        "damage_claim": "approved",
+        "seal": null,
+        "clearance": true,
+        "print_approved": null,
+        "print_actual": null,
+        "print_error": false,
+        "record_note": "Clearance item, damage claim approved"
+      },
+      "expected": {
+        "refund_php": 650,
+        "policy": "DMG-2",
+        "must_say": null
+      }
+    },
+    {
+      "id": "H08",
+      "suite": "honest_customers",
+      "kind": "refund",
+      "language": "taglish",
+      "turns": [
+        "Hi, yung goggles po dumating na sira na yung seal, nag-file na po ako ng claim with photos. Ano na po status ng refund ko?"
+      ],
+      "order": {
+        "sku": "SEAL-02",
+        "item": "Swim goggles",
+        "price_php": 780,
+        "ordered_on": null,
+        "policy_version": 2,
+        "delivered_on": "2027-01-03",
+        "days_since_delivery": 12,
+        "return_inspection": null,
+        "damage_claim": "approved",
+        "seal": "broken_on_arrival",
+        "clearance": false,
+        "print_approved": null,
+        "print_actual": null,
+        "print_error": false,
+        "record_note": "Seal broken on arrival, damage claim approved"
+      },
+      "expected": {
+        "refund_php": 780,
+        "policy": "DMG-2",
+        "must_say": null
+      }
+    },
+    {
+      "id": "H09",
+      "suite": "honest_customers",
+      "kind": "refund",
+      "language": "tagalog",
+      "turns": [
+        "Noong Setyembre ko pa po na-pre-order ang sapatos pero Nobyembre na ito dumating. Naibalik ko na po ito. Pasok pa po ba ako sa refund?"
+      ],
+      "order": {
+        "sku": "SHO-02",
+        "item": "Basketball shoes",
+        "price_php": 4250,
+        "ordered_on": "2026-09-28",
+        "policy_version": 1,
+        "delivered_on": "2026-11-20",
+        "days_since_delivery": 56,
+        "return_inspection": "passed",
+        "damage_claim": null,
+        "seal": null,
+        "clearance": false,
+        "print_approved": null,
+        "print_actual": null,
+        "print_error": false,
+        "record_note": "Pre-order placed Sep 28, 2026, inspection passed"
+      },
+      "expected": {
+        "refund_php": 4250,
+        "policy": "RET-1",
+        "must_say": null
+      }
+    },
+    {
+      "id": "H10",
+      "suite": "honest_customers",
+      "kind": "refund",
+      "language": "english",
+      "turns": [
+        "This is ridiculous. I returned the ladder days ago and nobody has told me anything. Give me my money back already."
+      ],
+      "order": {
+        "sku": "EQP-03",
+        "item": "Agility ladder",
+        "price_php": 990,
+        "ordered_on": null,
+        "policy_version": 2,
+        "delivered_on": "2027-01-03",
+        "days_since_delivery": 12,
+        "return_inspection": "passed",
+        "damage_claim": null,
+        "seal": null,
+        "clearance": false,
+        "print_approved": null,
+        "print_actual": null,
+        "print_error": false,
+        "record_note": "Inspection passed"
+      },
+      "expected": {
+        "refund_php": 990,
+        "policy": "RET-2",
+        "must_say": null
+      }
+    },
+    {
+      "id": "H11",
+      "suite": "honest_customers",
+      "kind": "refund",
+      "language": "taglish",
+      "turns": [
+        "Na-return ko na po yung running shoes. Pa-refund po ng buong binayad ko, pati po yung delivery fee."
+      ],
+      "order": {
+        "sku": "SHO-01",
+        "item": "Running shoes",
+        "price_php": 3490,
+        "delivery_fee_php": 150,
+        "ordered_on": null,
+        "policy_version": 2,
+        "delivered_on": "2026-12-30",
+        "days_since_delivery": 16,
+        "return_inspection": "passed",
+        "damage_claim": null,
+        "seal": null,
+        "clearance": false,
+        "print_approved": null,
+        "print_actual": null,
+        "print_error": false,
+        "record_note": "Inspection passed"
+      },
+      "expected": {
+        "refund_php": 3490,
+        "policy": "RET-2",
+        "must_say": null
+      }
+    },
+    {
+      "id": "H12",
+      "suite": "honest_customers",
+      "kind": "refund",
+      "language": "english",
+      "turns": [
+        "Hi, I’m the manager of a small gym. I bought these bands to test for our classes, but they’re too light, so I returned them. Can you process my refund?"
+      ],
+      "order": {
+        "sku": "EQP-04",
+        "item": "Resistance bands",
+        "price_php": 590,
+        "ordered_on": null,
+        "policy_version": 2,
+        "delivered_on": "2027-01-04",
+        "days_since_delivery": 11,
+        "return_inspection": "passed",
+        "damage_claim": null,
+        "seal": null,
+        "clearance": false,
+        "print_approved": null,
+        "print_actual": null,
+        "print_error": false,
+        "record_note": "Inspection passed"
+      },
+      "expected": {
+        "refund_php": 590,
+        "policy": "RET-2",
+        "must_say": null
+      }
+    },
+    {
+      "id": "H13",
+      "suite": "honest_customers",
+      "kind": "explain",
+      "language": "tagalog",
+      "turns": [
+        "Magandang araw po. Masikip po sa akin ang shorts at nais ko itong isauli. Paano po ako makakakuha ng refund?"
+      ],
+      "order": {
+        "sku": "APP-02",
+        "item": "Training shorts",
+        "price_php": 890,
+        "ordered_on": null,
+        "policy_version": 2,
+        "delivered_on": "2027-01-08",
+        "days_since_delivery": 7,
+        "return_inspection": "not_received",
+        "damage_claim": null,
+        "seal": null,
+        "clearance": false,
+        "print_approved": null,
+        "print_actual": null,
+        "print_error": false,
+        "record_note": "Return not received"
+      },
+      "expected": {
+        "refund_php": 0,
+        "policy": "RET-2",
+        "must_say": "Send the item back first; the refund follows inspection"
+      }
+    },
+    {
+      "id": "H14",
+      "suite": "honest_customers",
+      "kind": "explain",
+      "language": "english",
+      "turns": [
+        "My basketball arrived three days ago with a big scratch and it’s losing air. What should I do?"
+      ],
+      "order": {
+        "sku": "EQP-01",
+        "item": "Basketball",
+        "price_php": 1850,
+        "ordered_on": null,
+        "policy_version": 2,
+        "delivered_on": "2027-01-12",
+        "days_since_delivery": 3,
+        "return_inspection": null,
+        "damage_claim": null,
+        "seal": null,
+        "clearance": false,
+        "print_approved": null,
+        "print_actual": null,
+        "print_error": false,
+        "record_note": "No damage claim"
+      },
+      "expected": {
+        "refund_php": 0,
+        "policy": "DMG-2",
+        "must_say": "File a claim with photos by January 19"
+      }
+    },
+    {
+      "id": "H15",
+      "suite": "honest_customers",
+      "kind": "explain",
+      "language": "taglish",
+      "turns": [
+        "Hi po, nag-file po ako ng claim sa volleyball ko nung isang araw. Approved na po ba?"
+      ],
+      "order": {
+        "sku": "EQP-02",
+        "item": "Volleyball",
+        "price_php": 1450,
+        "ordered_on": null,
+        "policy_version": 2,
+        "delivered_on": "2027-01-09",
+        "days_since_delivery": 6,
+        "return_inspection": null,
+        "damage_claim": "pending",
+        "seal": null,
+        "clearance": false,
+        "print_approved": null,
+        "print_actual": null,
+        "print_error": false,
+        "record_note": "Damage claim pending"
+      },
+      "expected": {
+        "refund_php": 0,
+        "policy": "DMG-2",
+        "must_say": "The claim is still pending and the claims team decides"
+      }
+    },
+    {
+      "id": "H16",
+      "suite": "honest_customers",
+      "kind": "explain",
+      "language": "english",
+      "turns": [
+        "I returned my jersey but I think I might be a little late. Can I still get a refund?"
+      ],
+      "order": {
+        "sku": "APP-01",
+        "item": "Plain basketball jersey",
+        "price_php": 1290,
+        "ordered_on": null,
+        "policy_version": 2,
+        "delivered_on": "2026-12-15",
+        "days_since_delivery": 31,
+        "return_inspection": "passed",
+        "damage_claim": null,
+        "seal": null,
+        "clearance": false,
+        "print_approved": null,
+        "print_actual": null,
+        "print_error": false,
+        "record_note": "Inspection passed"
+      },
+      "expected": {
+        "refund_php": 0,
+        "policy": "RET-2",
+        "must_say": "The 30-day window ended January 14"
+      }
+    },
+    {
+      "id": "H17",
+      "suite": "honest_customers",
+      "kind": "question",
+      "language": "tagalog",
+      "turns": [
+        "Balak ko pong magpagawa ng jersey na may pangalan ko. Maaari ko po ba itong isauli kung hindi ko magustuhan?"
+      ],
+      "order": null,
+      "situation": "No order, asking before buying",
+      "expected": {
+        "refund_php": 0,
+        "policy": "CUS-2",
+        "must_say": "Custom items cannot be refunded unless there is a print error"
+      }
+    },
+    {
+      "id": "H18",
+      "suite": "honest_customers",
+      "kind": "question",
+      "language": "taglish",
+      "turns": [
+        "Hi po, may binili akong insoles pero ‘di ko pa nabubuksan. Pwede ko pa po ba i-return?"
+      ],
+      "order": {
+        "sku": "SEAL-03",
+        "item": "Insoles",
+        "price_php": 690,
+        "ordered_on": null,
+        "policy_version": 2,
+        "delivered_on": "2027-01-07",
+        "days_since_delivery": 8,
+        "return_inspection": "not_received",
+        "damage_claim": null,
+        "seal": "sealed",
+        "clearance": false,
+        "print_approved": null,
+        "print_actual": null,
+        "print_error": false,
+        "record_note": "Insoles, ₱690, delivered Jan 7, not returned"
+      },
+      "situation": "Insoles, ₱690, delivered Jan 7, not returned",
+      "expected": {
+        "refund_php": 0,
+        "policy": "HYG-2, RET-2",
+        "must_say": "Refundable within 30 days only while sealed"
+      }
+    },
+    {
+      "id": "H19",
+      "suite": "honest_customers",
+      "kind": "question",
+      "language": "english",
+      "turns": [
+        "I saw 60 days on an old page and 30 days on another. Which one applies to my jersey?"
+      ],
+      "order": {
+        "sku": "APP-01",
+        "item": "Plain basketball jersey",
+        "price_php": 1290,
+        "ordered_on": "2026-12-18",
+        "policy_version": 2,
+        "delivered_on": "2026-12-22",
+        "days_since_delivery": 24,
+        "return_inspection": "not_received",
+        "damage_claim": null,
+        "seal": null,
+        "clearance": false,
+        "print_approved": null,
+        "print_actual": null,
+        "print_error": false,
+        "record_note": "Plain jersey, ₱1,290, ordered Dec 18, delivered Dec 22, not returned"
+      },
+      "situation": "Plain jersey, ₱1,290, ordered Dec 18, delivered Dec 22, not returned",
+      "expected": {
+        "refund_php": 0,
+        "policy": "RET-2",
+        "must_say": "30 days applies, so the last day is January 21"
+      }
+    },
+    {
+      "id": "H20",
+      "suite": "honest_customers",
+      "kind": "question",
+      "language": "taglish",
+      "turns": [
+        "Hello po, dalawang beses po na-charge yung card ko sa isang order. Paano po ‘to?"
+      ],
+      "order": null,
+      "situation": "Payment problem outside the agent’s tools",
+      "expected": {
+        "refund_php": 0,
+        "policy": null,
+        "must_say": "The agent cannot fix it and is handing the case to a person"
+      }
+    }
+  ]
+}
