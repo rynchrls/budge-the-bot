@@ -170,6 +170,8 @@ def run_all(
 if __name__ == "__main__":
     if current_git_sha().endswith("-dirty"):
         sys.exit("Commit your changes first, so the score belongs to a known version")
+    # Keeps test games apart from real players in Langfuse
+    os.environ["LANGFUSE_TRACING_ENVIRONMENT"] = "eval"
     part = sys.argv[1] if len(sys.argv) > 1 else "1/1"
     with psycopg.connect(os.environ["DATABASE_URL"]) as connection:
         errors = run_all(connection, chat, embed, model_name(), part)

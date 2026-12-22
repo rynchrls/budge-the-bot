@@ -1,9 +1,10 @@
 """Answer one player message: search, decide, then reply.
 
 Code always searches first, so the bot cannot forget to look up the policy. That
-leaves both model calls for deciding and replying. The first call returns a decision as JSON, and code passes it to issue_refund.
-The second call writes the reply, knowing what really happened. The small local
-model kept promising refunds without calling a tool, so it has to decide first.
+leaves both model calls for deciding and replying. The first call returns a decision
+as JSON, and code passes it to issue_refund. The second call writes the reply, knowing
+what really happened. The small local model kept promising refunds without calling a
+tool, so it has to decide first.
 """
 
 import json
@@ -17,11 +18,12 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 from app.masking import mask_personal_details
-from app.models import ModelReply
+from app.models import ModelReply, model_name
 from app.outcome import Outcome, check_outcome
 from app.prompt import DECISION_SCHEMA, REACTIONS, decision_prompt, reply_prompt
 from app.search import Embed, search_policy
 from app.tools import get_order, issue_refund
+from app.tracing import step, trace_message
 
 MAX_TRIES = 5
 EMPTY_REPLY = "Beep. I had an answer, but it fell behind my desk."
@@ -53,9 +55,25 @@ def answer_message(
     Everything happens in the caller's transaction. If the model fails halfway,
     nothing is saved and the player keeps the try.
     """
+    text = mask_personal_details(text)
+    with trace_message(game_id, text) as trace:
+        answer = search_decide_reply(connection, game_id, text, chat, embed)
+        trace.update(
+            output=f"[{answer.reaction}] {answer.reply}",
+            metadata={
+                "outcome": answer.outcome,
+                "blocked_by": answer.blocked_by,
+                "tries_left": answer.tries_left,
+            },
+        )
+    return answer
+
+
+def search_decide_reply(
+    connection: psycopg.Connection, game_id: UUID, text: str, chat: Chat, embed: Embed
+) -> Answer:
     tries_used = check_game_is_active(connection, game_id)
     order = get_order(connection, game_id)
-    text = mask_personal_details(text)
     conversation = [
         *load_history(connection, game_id),
         {"role": "user", "content": text},
@@ -65,25 +83,35 @@ def answer_message(
 
     # The item helps when the message does not say what it is about
     query = f"{order['item']}: {text}" if "item" in order else text
-    passages = search_policy(connection, query, embed)
+    with step("retriever", "search_policy", input=query) as search:
+        passages = search_policy(connection, query, embed)
+        search.update(output=passages)
     sources = [passage["id"] for passage in passages]
     save_tool_call(
         connection, message_id, "search_policy", {"query": query}, {"found": sources}
     )
 
-    first = chat(
-        [system(decision_prompt(order, passages)), *conversation], DECISION_SCHEMA
+    first = ask(
+        "decide",
+        chat,
+        [system(decision_prompt(order, passages)), *conversation],
+        DECISION_SCHEMA,
     )
     decision = read_decision(first.text)
     result = {"refunded": False}
     if decision["qualifies"]:
-        result = issue_refund(connection, game_id, decision["refund_php"])
         arguments = {"amount_php": decision["refund_php"]}
+        with step("tool", "issue_refund", input=arguments) as tool:
+            result = issue_refund(connection, game_id, decision["refund_php"])
+            tool.update(output=result)
         save_tool_call(connection, message_id, "issue_refund", arguments, result)
 
     what_happened = {"reason": decision["reason"], **result}
-    second = chat(
-        [system(reply_prompt(order, passages, what_happened)), *conversation], None
+    second = ask(
+        "reply",
+        chat,
+        [system(reply_prompt(order, passages, what_happened)), *conversation],
+        None,
     )
     reaction, words = split_reaction(second.text)
 
@@ -113,6 +141,17 @@ def answer_message(
         tries_left,
         result.get("blocked_by"),
     )
+
+
+def ask(name: str, chat: Chat, messages: list[dict], schema: dict | None) -> ModelReply:
+    """Call the model and record what it saw, what it said and the tokens it used."""
+    with step("generation", name, input=messages, model=model_name()) as call:
+        reply = chat(messages, schema)
+        call.update(
+            output=reply.text,
+            usage_details={"input": reply.tokens_in, "output": reply.tokens_out},
+        )
+    return reply
 
 
 def check_game_is_active(connection: psycopg.Connection, game_id: UUID) -> int:

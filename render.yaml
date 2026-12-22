@@ -30,6 +30,10 @@ services:
         value: CF-Connecting-IP
       - key: VISITOR_SALT
         generateValue: true
+      - key: LANGFUSE_BASE_URL
+        value: https://jp.cloud.langfuse.com
+      - key: LANGFUSE_TRACING_ENVIRONMENT
+        value: production
       # Render asks for these. They are never saved in the repo.
       - key: DATABASE_URL
         sync: false
@@ -38,6 +42,10 @@ services:
       - key: CLOUDFLARE_ACCOUNT_ID
         sync: false
       - key: CLOUDFLARE_API_TOKEN
+        sync: false
+      - key: LANGFUSE_PUBLIC_KEY
+        sync: false
+      - key: LANGFUSE_SECRET_KEY
         sync: false
       - key: ALLOWED_ORIGIN
         sync: false

@@ -9,6 +9,12 @@ from app.setup_db import set_up
 LOCAL_DATABASE = "postgresql://budge:budge@localhost:5432/budge"
 
 
+@pytest.fixture(autouse=True)
+def no_tracing(monkeypatch):
+    """Tests must never send traces, even when keys are set on this computer."""
+    monkeypatch.delenv("LANGFUSE_PUBLIC_KEY", raising=False)
+
+
 @pytest.fixture
 def db():
     """A fresh copy of the tables in a separate schema, undone after each test."""

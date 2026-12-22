@@ -71,6 +71,12 @@ From `backend/`, with the database and Ollama running. A01 to A10 are the orders
 uv run --env-file ../.env python -m app.play A01
 ```
 
+## See why the bot answered that way
+
+With [Langfuse](https://langfuse.com/) keys in `.env`, every message is recorded as a trace: what search found, both prompts, the decision, the refund attempt, tokens and time. The messages of one game share a session, named after the game ID. Eval games are marked `eval`, so they do not mix with real players.
+
+Emails, phone numbers and card numbers are removed first. Without keys nothing is recorded, and if Langfuse is down the game still works.
+
 ## Test it
 
 From `backend/`, with the database running:
