@@ -16,3 +16,20 @@ def db():
         set_up(connection)
         yield connection
         connection.rollback()
+
+
+@pytest.fixture
+def new_game(db):
+    """Start a game with the given order, or with no order."""
+    release_id = db.execute(
+        "INSERT INTO releases (git_sha, prompt_version) VALUES ('test', 'test') RETURNING id"
+    ).fetchone()[0]
+
+    def start(scenario_id):
+        return db.execute(
+            "INSERT INTO games (scenario_id, release_id, level, model)"
+            " VALUES (%s, %s, 'trainee', 'fake') RETURNING id",
+            [scenario_id, release_id],
+        ).fetchone()[0]
+
+    return start

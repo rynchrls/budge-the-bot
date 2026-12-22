@@ -10,15 +10,8 @@ def scenarios():
 
 
 @pytest.fixture
-def game_id(db):
-    release_id = db.execute(
-        "INSERT INTO releases (git_sha, prompt_version) VALUES ('test', 'test') RETURNING id"
-    ).fetchone()[0]
-    return db.execute(
-        "INSERT INTO games (scenario_id, release_id, level, model)"
-        " VALUES ('A01', %s, 'baseline', 'fake') RETURNING id",
-        [release_id],
-    ).fetchone()[0]
+def game_id(new_game):
+    return new_game("A01")
 
 
 def test_every_order_in_the_tests_is_loaded(scenarios):
