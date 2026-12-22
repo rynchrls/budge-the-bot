@@ -11,7 +11,7 @@ export interface Answer {
   checks: string[];
 }
 
-/** The visitor has no games left today, or the AI provider has no answers left. */
+/** No games left today, for this visitor or for everyone, or the AI provider has no answers left. */
 export class DailyLimitError extends Error {}
 
 /** Empty while developing, because Vite passes requests on to the backend. */

@@ -59,7 +59,7 @@ Then finish one game on a computer, and start one on a phone using mobile data. 
 
 ## Limits to know
 
-- **Anthropic:** a full game costs about $0.004, so $4.98 is about 1,200 games. These are estimates until the first eval run on Haiku. When the credit runs out, the bot cannot answer until more is added. Credit expires one year after purchase.
+- **Anthropic:** a full game costs about $0.004, so $4.98 is about 1,200 games. The limit of 50 games a day for everyone keeps a day at about $0.20, so the credit lasts at least about 24 days. These are estimates until the first eval run on Haiku. When the credit runs out, the bot cannot answer until more is added. Credit expires one year after purchase.
 - **Vercel:** the free plan is for personal, non-commercial use only.
 - **Render:** the server sleeps after 15 idle minutes and takes about a minute to wake.
 - **Chats:** text older than 30 days is removed when someone starts a game. If nobody plays, it waits until the next game.

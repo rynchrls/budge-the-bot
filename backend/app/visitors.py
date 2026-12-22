@@ -1,4 +1,8 @@
-"""Limit how many games one visitor can start per day, without storing who they are."""
+"""Limit the games per day, for one visitor and for everyone together.
+
+The visitor limit is about fairness. The shared one caps what a day can cost.
+Visitors are counted without storing who they are.
+"""
 
 import hashlib
 import hmac
@@ -16,6 +20,14 @@ TODAY = "date_trunc('day', now(), 'Asia/Manila')"
 def daily_game_limit() -> int:
     """Return the games per visitor per day. 0 means no limit."""
     return int(os.environ.get("DAILY_GAMES_PER_VISITOR", "2"))
+
+
+def shared_game_limit() -> int:
+    """Return the games per day for all visitors together. 0 means no limit.
+
+    It counts only games that belong to a visitor, so it needs the visitor limit on.
+    """
+    return int(os.environ.get("DAILY_GAMES_FOR_EVERYONE", "50"))
 
 
 def visitor_address(request: Request) -> str:
@@ -55,6 +67,19 @@ def count_games_today(connection: psycopg.Connection, visitor_hash: str) -> int:
     return connection.execute(
         f"SELECT count(*) FROM games WHERE visitor_hash = %s AND created_at >= {TODAY}",
         [visitor_hash],
+    ).fetchone()[0]
+
+
+def lock_everyone(connection: psycopg.Connection) -> None:
+    """Make all new games take turns, so many at once cannot pass the shared limit."""
+    connection.execute("SELECT pg_advisory_xact_lock(hashtextextended('everyone', 0))")
+
+
+def count_everyones_games_today(connection: psycopg.Connection) -> int:
+    """Count games started by visitors. Eval and terminal games have no visitor."""
+    return connection.execute(
+        "SELECT count(*) FROM games"
+        f" WHERE visitor_hash IS NOT NULL AND created_at >= {TODAY}"
     ).fetchone()[0]
 
 

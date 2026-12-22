@@ -17,11 +17,14 @@ from app.models import DailyLimitReached, chat, model_name
 from app.search import Embed
 from app.tools import get_order
 from app.visitors import (
+    count_everyones_games_today,
     count_games_today,
     daily_game_limit,
     find_unplayed_game,
     hash_visitor,
+    lock_everyone,
     lock_visitor,
+    shared_game_limit,
     visitor_address,
 )
 
@@ -106,7 +109,7 @@ def create_game(connection: Connection, request: Request) -> NewGame:
 
 
 def open_game(connection: psycopg.Connection, request: Request) -> UUID:
-    """Start a game, unless this visitor has used up today's games."""
+    """Start a game, unless this visitor or everyone together used up today's games."""
     release_id = current_release(connection)
     visitor_hash = None
     if limit := daily_game_limit():
@@ -117,6 +120,10 @@ def open_game(connection: psycopg.Connection, request: Request) -> UUID:
             return unplayed
         if count_games_today(connection, visitor_hash) >= limit:
             raise HTTPException(429, "No games left today")
+        if everyone := shared_game_limit():
+            lock_everyone(connection)
+            if count_everyones_games_today(connection) >= everyone:
+                raise HTTPException(429, "Everyone's games are used up for today")
     return start_game(
         connection,
         release_id,

@@ -48,9 +48,11 @@ npm run dev
 
 Open the address it prints. Each reply takes about 20 seconds with the local model. If something is wrong, check <http://localhost:8000/health>, which reports `ok` when the database is ready.
 
-## Limit games per visitor
+## Limit games per day
 
 `DAILY_GAMES_PER_VISITOR` in `.env` is 0, which means no limit. Online it is 2, counted from midnight in the Philippines. Visitors are recognized by a salted hash of their IP address. The address itself is not saved in the database.
+
+`DAILY_GAMES_FOR_EVERYONE` caps all visitors together, so one busy day cannot use up the AI credit. Online it is 50, about $0.20 a day. Opened games count even if nobody plays them. Eval and terminal games do not count.
 
 ## Play in the terminal
 

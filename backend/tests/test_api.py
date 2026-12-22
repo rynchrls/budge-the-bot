@@ -141,6 +141,43 @@ def test_third_game_today_is_refused(client, two_a_day):
     assert visitor("203.0.113.6").post("/api/games").status_code == 201
 
 
+@pytest.fixture
+def three_for_everyone(two_a_day, monkeypatch):
+    monkeypatch.setenv("DAILY_GAMES_FOR_EVERYONE", "3")
+
+
+def test_everyone_shares_one_limit(client, three_for_everyone, db):
+    play_once(client)
+    waiting = visitor("203.0.113.6")
+    game_id = start(waiting)
+    start(visitor("203.0.113.7"))
+    late = visitor("203.0.113.8")
+    assert late.post("/api/games").status_code == 429
+    assert client.post("/api/games").status_code == 429
+    # A game that is already open can still be played
+    assert start(waiting) == game_id
+    assert send(waiting, game_id, "hi", KEEP, "[wave] Hi!").status_code == 200
+
+    db.execute("UPDATE games SET created_at = created_at - interval '1 day'")
+    assert late.post("/api/games").status_code == 201
+
+
+def test_games_without_a_visitor_do_not_use_the_shared_limit(
+    client, three_for_everyone, db, monkeypatch
+):
+    monkeypatch.setenv("DAILY_GAMES_PER_VISITOR", "0")
+    for _ in range(3):
+        start(client)
+    monkeypatch.setenv("DAILY_GAMES_PER_VISITOR", "2")
+    assert client.post("/api/games").status_code == 201
+
+
+def test_the_shared_limit_can_be_off(client, two_a_day, monkeypatch):
+    monkeypatch.setenv("DAILY_GAMES_FOR_EVERYONE", "0")
+    for last in range(10, 15):
+        assert visitor(f"203.0.113.{last}").post("/api/games").status_code == 201
+
+
 def test_games_come_back_the_next_day(client, two_a_day, db):
     play_once(client)
     play_once(client)
