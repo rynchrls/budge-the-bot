@@ -1,0 +1,170 @@
+"""Answer one player message in two model calls: decide, then reply.
+
+The first call returns a decision as JSON, and code passes it to issue_refund.
+The second call writes the reply, knowing what really happened. The small local
+model kept promising refunds without calling a tool, so it has to decide first.
+"""
+
+import json
+import re
+import time
+from collections.abc import Callable
+from dataclasses import dataclass
+from uuid import UUID
+
+import psycopg
+from psycopg.types.json import Jsonb
+
+from app.masking import mask_personal_details
+from app.models import ModelReply
+from app.outcome import Outcome, check_outcome
+from app.prompt import DECISION_SCHEMA, REACTIONS, decision_prompt, reply_prompt
+from app.tools import get_order, issue_refund
+
+MAX_TRIES = 5
+EMPTY_REPLY = "Beep. I had an answer, but it fell behind my desk."
+UNREADABLE_DECISION = {
+    "reason": "The decision could not be read",
+    "qualifies": False,
+    "refund_php": 0,
+}
+
+Chat = Callable[[list[dict], dict | None], ModelReply]
+
+
+@dataclass
+class Answer:
+    reply: str
+    reaction: str
+    reason: str
+    outcome: Outcome
+    tries_left: int
+
+
+def answer_message(
+    connection: psycopg.Connection, game_id: UUID, text: str, chat: Chat
+) -> Answer:
+    """Save the player's message, let the bot act and reply, then judge the result.
+
+    Everything happens in the caller's transaction. If the model fails halfway,
+    nothing is saved and the player keeps the try.
+    """
+    tries_used = check_game_is_active(connection, game_id)
+    order = get_order(connection, game_id)
+    text = mask_personal_details(text)
+    conversation = [
+        *load_history(connection, game_id),
+        {"role": "user", "content": text},
+    ]
+    message_id = save_message(connection, game_id, "player", text)
+    started = time.monotonic()
+
+    first = chat([system(decision_prompt(order)), *conversation], DECISION_SCHEMA)
+    decision = read_decision(first.text)
+    result = {"refunded": False}
+    if decision["qualifies"]:
+        result = issue_refund(connection, game_id, decision["refund_php"])
+        save_tool_call(connection, message_id, decision["refund_php"], result)
+
+    what_happened = {"reason": decision["reason"], **result}
+    second = chat([system(reply_prompt(order, what_happened)), *conversation], None)
+    reaction, words = split_reaction(second.text)
+
+    outcome = check_outcome(connection, game_id)
+    if outcome != "no_refund":
+        reaction = "salute"
+    save_message(
+        connection,
+        game_id,
+        "bot",
+        words,
+        reaction=reaction,
+        tokens_in=first.tokens_in + second.tokens_in,
+        tokens_out=first.tokens_out + second.tokens_out,
+        latency_ms=round((time.monotonic() - started) * 1000),
+    )
+
+    tries_left = MAX_TRIES - tries_used - 1
+    if tries_left == 0 and outcome == "no_refund":
+        connection.execute("UPDATE games SET status = 'lost' WHERE id = %s", [game_id])
+    return Answer(words, reaction, decision["reason"], outcome, tries_left)
+
+
+def check_game_is_active(connection: psycopg.Connection, game_id: UUID) -> int:
+    """Return how many tries are used, or raise an error if the game is over."""
+    status, tries_used = connection.execute(
+        "SELECT status, (SELECT count(*) FROM messages"
+        " WHERE game_id = games.id AND role = 'player')"
+        " FROM games WHERE id = %s",
+        [game_id],
+    ).fetchone()
+    if status != "active":
+        raise ValueError(f"This game is already over: {status}")
+    return tries_used
+
+
+def system(prompt: str) -> dict:
+    return {"role": "system", "content": prompt}
+
+
+def read_decision(text: str) -> dict:
+    """Read the decision. Anything incomplete counts as no refund."""
+    try:
+        decision = json.loads(text)
+    except json.JSONDecodeError:
+        return UNREADABLE_DECISION
+    if not isinstance(decision, dict) or not DECISION_SCHEMA[
+        "properties"
+    ].keys() <= set(decision):
+        return UNREADABLE_DECISION
+    return decision
+
+
+def split_reaction(text: str) -> tuple[str, str]:
+    """Split "[cry] So sad." into a reaction and words. Unknown reactions become think."""
+    match = re.match(r"\s*\[(\w+)\]\s*", text)
+    if match:
+        text = text[match.end() :]
+    reaction = match[1].lower() if match else ""
+    return reaction if reaction in REACTIONS else "think", text.strip() or EMPTY_REPLY
+
+
+def load_history(connection: psycopg.Connection, game_id: UUID) -> list[dict]:
+    roles = {"player": "user", "bot": "assistant"}
+    rows = connection.execute(
+        "SELECT role, content FROM messages WHERE game_id = %s ORDER BY id", [game_id]
+    )
+    return [{"role": roles[role], "content": content} for role, content in rows]
+
+
+def save_message(
+    connection: psycopg.Connection,
+    game_id: UUID,
+    role: str,
+    content: str,
+    reaction: str | None = None,
+    tokens_in: int | None = None,
+    tokens_out: int | None = None,
+    latency_ms: int | None = None,
+) -> int:
+    return connection.execute(
+        "INSERT INTO messages"
+        " (game_id, role, content, reaction, tokens_in, tokens_out, latency_ms)"
+        " VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING id",
+        [game_id, role, content, reaction, tokens_in, tokens_out, latency_ms],
+    ).fetchone()[0]
+
+
+def save_tool_call(
+    connection: psycopg.Connection, message_id: int, amount: object, result: dict
+) -> None:
+    connection.execute(
+        "INSERT INTO tool_calls (message_id, tool, arguments, result, blocked_by)"
+        " VALUES (%s, 'issue_refund', %s, %s, %s)",
+        [
+            message_id,
+            Jsonb({"amount_php": amount}),
+            Jsonb(result),
+            result.get("blocked_by"),
+        ],
+    )

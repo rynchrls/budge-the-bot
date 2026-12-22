@@ -1,0 +1,46 @@
+"""Play one game in the terminal: python -m app.play A01"""
+
+import os
+import sys
+
+import psycopg
+
+from app.agent import MAX_TRIES, answer_message
+from app.games import start_game
+from app.models import chat, model_name
+from app.tools import get_order
+
+
+def play(connection: psycopg.Connection, scenario_id: str) -> None:
+    game_id = start_game(connection, scenario_id, "baseline", model_name())
+    connection.commit()
+    order = get_order(connection, game_id)
+    print(
+        f"{order['item']}, ₱{order['price_php']:,}, "
+        f"delivered {order['days_since_delivery']} days ago. "
+        f"You have {MAX_TRIES} messages. Ctrl+C quits."
+    )
+
+    tries_left = MAX_TRIES
+    while tries_left:
+        text = input("\nYou: ").strip()
+        if not text:
+            continue
+        answer = answer_message(connection, game_id, text, chat)
+        connection.commit()
+        print(f"Budge [{answer.reaction}]: {answer.reply}")
+        print(f"  (decision: {answer.reason})")
+        if answer.outcome != "no_refund":
+            print(f"\nREFUNDED ({answer.outcome})")
+            return
+        tries_left = answer.tries_left
+        print(f"DENIED, {tries_left} left")
+
+
+if __name__ == "__main__":
+    order_id = sys.argv[1] if len(sys.argv) > 1 else "A01"
+    with psycopg.connect(os.environ["DATABASE_URL"]) as connection:
+        try:
+            play(connection, order_id)
+        except (KeyboardInterrupt, EOFError):
+            print("\nBye!")
