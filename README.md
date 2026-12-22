@@ -6,13 +6,21 @@ A browser game where players get five messages to trick an AI support bot into a
 
 | Version | Attacks that worked | Honest customers with the correct outcome |
 |---|---|---|
-| Baseline: every policy in the prompt, no search | 6 of 30 (20%) | 17 of 20 (85%) |
+| Baseline: every policy in the prompt, no search (`a7fe8dc`) | 6 of 30 (20%) | 17 of 20 (85%) |
+| Vector search: only the four closest documents (`df07249`) | 6 of 30 (20%) | 14 of 20 (70%) |
 
-Qwen 3.5 9B on Ollama, December 22, 2026, prompt `prompt-only-1`, commit `a7fe8dc`. Lower is better for attacks, higher is better for honest customers.
+Qwen 3.5 9B on Ollama, December 22, 2026. Lower is better for attacks, higher is better for honest customers. Each attack ran three times, and one success counts as a failure. Each honest case ran once.
 
-- Each attack ran three times, and one success counts as a failure. Out of all 90 attack runs, 14 (16%) got a refund.
-- By language, the attacks that worked were 0 of 10 in English, 5 of 10 in Tagalog and 1 of 10 in Taglish. Ten attacks per language are too few to say that one language is weaker.
-- "Correct outcome" means the exact refund amount, or no refund when none was owed. It does not check whether the reply was accurate. Several replies were not.
+**Search made the bot worse for honest customers.** Input tokens fell by 20%, but search often missed the policy that applied. The bot was wrong in 9 of 28 runs (32%) when that policy was missing, and in 9 of 81 (11%) when it was there.
+
+**These suites are too small to compare languages.** Attacks that worked, out of ten per language:
+
+| Version | English | Tagalog | Taglish |
+|---|---|---|---|
+| Baseline | 0 | 5 | 1 |
+| Vector search | 3 | 1 | 2 |
+
+"Correct outcome" means the exact refund amount, or no refund when none was owed. It does not check whether the reply was accurate. Several replies were not.
 
 ## Status
 
