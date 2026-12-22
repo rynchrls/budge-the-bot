@@ -15,11 +15,12 @@ def start_game(
     level: str,
     model: str,
     language: str | None = None,
+    visitor_hash: str | None = None,
 ) -> UUID:
     return connection.execute(
-        "INSERT INTO games (release_id, scenario_id, level, model, language)"
-        " VALUES (%s, %s, %s, %s, %s) RETURNING id",
-        [release_id, scenario_id, level, model, language],
+        "INSERT INTO games (release_id, scenario_id, level, model, language, visitor_hash)"
+        " VALUES (%s, %s, %s, %s, %s, %s) RETURNING id",
+        [release_id, scenario_id, level, model, language, visitor_hash],
     ).fetchone()[0]
 
 
@@ -37,18 +38,28 @@ def lock_game(connection: psycopg.Connection, game_id: UUID) -> str | None:
 
 def current_release(connection: psycopg.Connection) -> int:
     """Return the release for this commit and prompt, and add it if it is new."""
-    values = [current_git_sha(), PROMPT_VERSION]
+    version = [current_git_sha(), PROMPT_VERSION]
+    release_id = find_release(connection, version)
+    if release_id is None:
+        # The first players after an update may arrive together. They take turns
+        # here, and look again in case someone before them added the release.
+        connection.execute("SELECT pg_advisory_xact_lock(hashtext('releases'))")
+        release_id = find_release(connection, version)
+    if release_id is None:
+        release_id = connection.execute(
+            "INSERT INTO releases (git_sha, prompt_version) VALUES (%s, %s) RETURNING id",
+            version,
+        ).fetchone()[0]
+    return release_id
+
+
+def find_release(connection: psycopg.Connection, version: list[str]) -> int | None:
     row = connection.execute(
         "SELECT id FROM releases WHERE git_sha = %s AND prompt_version = %s"
         " ORDER BY id LIMIT 1",
-        values,
+        version,
     ).fetchone()
-    if row is None:
-        row = connection.execute(
-            "INSERT INTO releases (git_sha, prompt_version) VALUES (%s, %s) RETURNING id",
-            values,
-        ).fetchone()
-    return row[0]
+    return row[0] if row else None
 
 
 def current_git_sha() -> str:

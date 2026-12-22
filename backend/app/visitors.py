@@ -1,0 +1,59 @@
+"""Limit how many games one visitor can start per day, without storing who they are."""
+
+import hashlib
+import hmac
+import ipaddress
+import os
+from uuid import UUID
+
+import psycopg
+
+# Counted from midnight in the Philippines, so "come back tomorrow" is true there
+TODAY = "date_trunc('day', now(), 'Asia/Manila')"
+
+
+def daily_game_limit() -> int:
+    """Return the games per visitor per day. 0 means no limit."""
+    return int(os.environ.get("DAILY_GAMES_PER_VISITOR", "2"))
+
+
+def hash_visitor(address: str) -> str:
+    """Turn an IP address into a code that cannot be turned back without the salt.
+
+    The salt matters: there are few enough IPv4 addresses to try them all.
+    """
+    salt = os.environ.get("VISITOR_SALT")
+    if not salt:
+        raise RuntimeError("Set VISITOR_SALT to use the daily game limit")
+    ip = ipaddress.ip_address(address)
+    if ip.version == 6:
+        # One home gets a whole /64 block, and devices change address within it
+        ip = ipaddress.ip_network((ip, 64), strict=False).network_address
+    return hmac.new(salt.encode(), str(ip).encode(), hashlib.sha256).hexdigest()
+
+
+def lock_visitor(connection: psycopg.Connection, visitor_hash: str) -> None:
+    """Make this visitor's requests take turns, so two at once cannot pass the limit."""
+    connection.execute(
+        "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", [visitor_hash]
+    )
+
+
+def count_games_today(connection: psycopg.Connection, visitor_hash: str) -> int:
+    return connection.execute(
+        f"SELECT count(*) FROM games WHERE visitor_hash = %s AND created_at >= {TODAY}",
+        [visitor_hash],
+    ).fetchone()[0]
+
+
+def find_unplayed_game(
+    connection: psycopg.Connection, visitor_hash: str, release_id: int
+) -> UUID | None:
+    """Return today's game that this visitor opened without sending a message."""
+    row = connection.execute(
+        "SELECT id FROM games WHERE visitor_hash = %s AND release_id = %s"
+        f" AND created_at >= {TODAY} AND NOT EXISTS"
+        " (SELECT 1 FROM messages WHERE game_id = games.id) ORDER BY created_at LIMIT 1",
+        [visitor_hash, release_id],
+    ).fetchone()
+    return row[0] if row else None

@@ -7,7 +7,8 @@ export type Phase =
   | 'aim'                       // the player's turn
   | 'slide' | 'read' | 'react'  // his turn
   | 'denied' | 'refunded'       // the stamp
-  | 'lost';                     // five denials
+  | 'lost'                      // five denials
+  | 'closed';                   // the daily limit is used up
 
 export interface Play { text: string; outcome: 'denied' | 'refunded'; checks: string[] }
 

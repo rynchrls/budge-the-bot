@@ -48,6 +48,10 @@ npm run dev
 
 Open the address it prints. Each reply takes about 20 seconds with the local model. If something is wrong, check <http://localhost:8000/health>, which reports `ok` when the database is ready.
 
+## Limit games per visitor
+
+`DAILY_GAMES_PER_VISITOR` in `.env` is 0, which means no limit. Online it is 2, counted from midnight in the Philippines. Visitors are recognized by a salted hash of their IP address. The address itself is not saved in the database.
+
 ## Play in the terminal
 
 From `backend/`, with the database and Ollama running. A01 to A10 are the orders to trick the bot with.

@@ -1,3 +1,4 @@
+import httpx2
 import pytest
 
 from app import models
@@ -62,3 +63,19 @@ def test_unknown_provider_is_an_error(monkeypatch):
     monkeypatch.setenv("MODEL_PROVIDER", "other")
     with pytest.raises(ValueError, match="MODEL_PROVIDER"):
         models.chat(MESSAGES)
+
+
+@pytest.mark.parametrize(
+    ("headers", "error"),
+    [
+        ({"retry-after": "7"}, httpx2.HTTPStatusError),
+        ({}, httpx2.HTTPStatusError),
+        ({"retry-after": "900"}, models.DailyLimitReached),
+    ],
+)
+def test_a_long_wait_means_the_daily_limit(monkeypatch, headers, error):
+    request = httpx2.Request("POST", "http://test")
+    response = httpx2.Response(429, headers=headers, request=request)
+    monkeypatch.setattr(models.httpx2, "post", lambda *args, **kwargs: response)
+    with pytest.raises(error):
+        models.post("http://test", {})

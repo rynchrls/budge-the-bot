@@ -18,6 +18,13 @@ GROQ_THINKING_TOKENS = 700
 OLLAMA_CONTEXT_TOKENS = 8192
 # Long enough for Ollama to load the model on the first message
 TIMEOUT_SECONDS = 120
+# Groq does not say which limit was hit. A per-minute limit clears within a minute,
+# so a longer wait means the daily one.
+LONGEST_MINUTE_WAIT = 60
+
+
+class DailyLimitReached(Exception):
+    """The AI provider will not answer again soon."""
 
 
 @dataclass
@@ -90,5 +97,8 @@ def ask_groq(messages: list[dict], schema: dict | None) -> ModelReply:
 
 def post(url: str, body: dict, headers: dict | None = None) -> dict:
     response = httpx2.post(url, json=body, headers=headers, timeout=TIMEOUT_SECONDS)
+    wait = float(response.headers.get("retry-after", 0))
+    if response.status_code == 429 and wait > LONGEST_MINUTE_WAIT:
+        raise DailyLimitReached
     response.raise_for_status()
     return response.json()

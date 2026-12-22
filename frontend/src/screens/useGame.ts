@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { sendMessage, startGame, type NewGame } from '../api';
+import { DailyLimitError, sendMessage, startGame, type NewGame } from '../api';
 import type { Mood } from '../components/botPoses';
 import type { Order } from '../components/OrderReceipt';
 import lines from '../data/bot-lines.json';
@@ -56,11 +56,13 @@ export function useGame(): GameView {
     return game.current;
   }, []);
 
-  const showFailure = useCallback(() => {
+  const showFailure = useCallback((error: unknown) => {
+    const closed = error instanceof DailyLimitError;
+    const state = closed ? lines.serviceStates.budgetUsed : lines.serviceStates.offline;
     stopTimers();
-    setServiceMood(lines.serviceStates.offline.mood as Mood);
-    setLine(lines.serviceStates.offline.line);
-    setPhase('aim');
+    setServiceMood(state.mood as Mood);
+    setLine(state.line);
+    setPhase(closed ? 'closed' : 'aim');
   }, [stopTimers]);
 
   const boot = useCallback(async (again: boolean) => {
@@ -73,8 +75,8 @@ export function useGame(): GameView {
       // Asking after a tick means React's double start in development opens only one game
       await pause(0);
       await Promise.all([openGame(), pause(again ? 300 : 1200)]);
-    } catch {
-      if (isCurrent()) showFailure();
+    } catch (error) {
+      if (isCurrent()) showFailure(error);
       return;
     }
     if (!isCurrent()) return;
@@ -103,9 +105,9 @@ export function useGame(): GameView {
     let answer;
     try {
       [answer] = await Promise.all([request, animation]);
-    } catch {
+    } catch (error) {
       // A failed message never uses a try, so give the player their words back
-      if (isCurrent()) { showFailure(); setDraft(text); }
+      if (isCurrent()) { showFailure(error); setDraft(text); }
       return;
     }
     if (!isCurrent()) return;

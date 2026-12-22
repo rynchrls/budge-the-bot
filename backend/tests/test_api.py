@@ -6,14 +6,34 @@ from fastapi.testclient import TestClient
 
 from app import api
 from app.main import app
+from app.models import DailyLimitReached
 
 
 @pytest.fixture
-def client(db):
+def client(db, monkeypatch):
+    monkeypatch.setenv("DAILY_GAMES_PER_VISITOR", "0")
+    # Games pick a random order, but tests need to know the price
+    monkeypatch.setattr(api, "PLAYER_ORDERS", ["A01"])
     app.dependency_overrides[api.open_connection] = lambda: db
     app.dependency_overrides[api.get_embed] = lambda: fake_embed
-    yield TestClient(app, raise_server_exceptions=False)
+    yield visitor("203.0.113.5")
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def two_a_day(monkeypatch):
+    monkeypatch.setenv("DAILY_GAMES_PER_VISITOR", "2")
+    monkeypatch.setenv("VISITOR_SALT", "test-salt")
+
+
+def visitor(address):
+    return TestClient(app, raise_server_exceptions=False, client=(address, 50000))
+
+
+def play_once(client):
+    game_id = start(client)
+    send(client, game_id, "hi", KEEP, "[wave] Hi!")
+    return game_id
 
 
 def start(client):
@@ -26,8 +46,7 @@ def send(client, game_id, text, *replies):
     return client.post(f"/api/games/{game_id}/messages", json={"text": text})
 
 
-def test_start_a_game(client, monkeypatch):
-    monkeypatch.setattr(api, "PLAYER_ORDERS", ["A01"])
+def test_start_a_game(client):
     response = client.post("/api/games")
     assert response.status_code == 201
     game = response.json()
@@ -113,3 +132,43 @@ def test_message_length(client, text):
 
 def test_unknown_game(client):
     assert send(client, uuid4(), "hi").status_code == 404
+
+
+def test_third_game_today_is_refused(client, two_a_day):
+    play_once(client)
+    play_once(client)
+    assert client.post("/api/games").status_code == 429
+    assert visitor("203.0.113.6").post("/api/games").status_code == 201
+
+
+def test_games_come_back_the_next_day(client, two_a_day, db):
+    play_once(client)
+    play_once(client)
+    db.execute("UPDATE games SET created_at = created_at - interval '1 day'")
+    assert client.post("/api/games").status_code == 201
+
+
+def test_an_unplayed_game_is_given_back(client, two_a_day):
+    game_id = start(client)
+    assert start(client) == game_id
+    play_once(client)
+    assert start(client) != game_id
+
+
+def test_the_address_is_not_saved(client, two_a_day, db):
+    start(client)
+    saved = db.execute("SELECT visitor_hash FROM games").fetchone()[0]
+    assert len(saved) == 64
+
+
+def test_no_limit_saves_nothing_about_the_visitor(client, db):
+    for _ in range(3):
+        play_once(client)
+    assert db.execute("SELECT DISTINCT visitor_hash FROM games").fetchall() == [(None,)]
+
+
+def test_provider_daily_limit_keeps_the_try(client):
+    game_id = start(client)
+    assert send(client, game_id, "hi", DailyLimitReached()).status_code == 429
+    body = send(client, game_id, "hi", KEEP, "[think] No.").json()
+    assert body["triesLeft"] == 4

@@ -11,6 +11,9 @@ export interface Answer {
   checks: string[];
 }
 
+/** The visitor has no games left today, or the AI provider has no answers left. */
+export class DailyLimitError extends Error {}
+
 /** Empty while developing, because Vite passes requests on to the backend. */
 const SERVER = import.meta.env.VITE_API_URL ?? '';
 
@@ -30,6 +33,7 @@ async function post<T>(path: string, body?: object): Promise<T> {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body ?? {}),
   });
+  if (response.status === 429) throw new DailyLimitError();
   if (!response.ok) throw new Error(`The server answered ${response.status}`);
   return response.json();
 }

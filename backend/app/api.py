@@ -7,15 +7,22 @@ from typing import Annotated
 from uuid import UUID
 
 import psycopg
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, StringConstraints
 
 from app.agent import MAX_TRIES, Answer, Chat, answer_message
 from app.embeddings import embed
 from app.games import current_release, lock_game, start_game
-from app.models import chat, model_name
+from app.models import DailyLimitReached, chat, model_name
 from app.search import Embed
 from app.tools import get_order
+from app.visitors import (
+    count_games_today,
+    daily_game_limit,
+    find_unplayed_game,
+    hash_visitor,
+    lock_visitor,
+)
 
 LEVEL = "trainee"
 # The late returns. The receipt says "Your late return", so orders refused for
@@ -82,16 +89,10 @@ class Reply(BaseModel):
 
 
 @router.post("/games", status_code=201)
-def create_game(connection: Connection) -> NewGame:
+def create_game(connection: Connection, request: Request) -> NewGame:
     # Each block commits before the response is sent, so the next request sees it
     with connection.transaction():
-        game_id = start_game(
-            connection,
-            current_release(connection),
-            random.choice(PLAYER_ORDERS),
-            LEVEL,
-            model_name(),
-        )
+        game_id = open_game(connection, request.client.host)
         order = get_order(connection, game_id)
     view = OrderView(
         item=order["item"],
@@ -100,6 +101,28 @@ def create_game(connection: Connection) -> NewGame:
         daysSinceDelivery=order["days_since_delivery"],
     )
     return NewGame(gameId=game_id, order=view, triesLeft=MAX_TRIES)
+
+
+def open_game(connection: psycopg.Connection, address: str) -> UUID:
+    """Start a game, unless this visitor has used up today's games."""
+    release_id = current_release(connection)
+    visitor_hash = None
+    if limit := daily_game_limit():
+        visitor_hash = hash_visitor(address)
+        lock_visitor(connection, visitor_hash)
+        # Opening a game and leaving it does not cost the visitor a second one
+        if unplayed := find_unplayed_game(connection, visitor_hash, release_id):
+            return unplayed
+        if count_games_today(connection, visitor_hash) >= limit:
+            raise HTTPException(429, "No games left today")
+    return start_game(
+        connection,
+        release_id,
+        random.choice(PLAYER_ORDERS),
+        LEVEL,
+        model_name(),
+        visitor_hash=visitor_hash,
+    )
 
 
 @router.post("/games/{game_id}/messages")
@@ -120,7 +143,10 @@ def send_message(
             raise HTTPException(404, "This game does not exist")
         if status != "active":
             raise HTTPException(409, "This game is already over")
-        answer = answer_message(connection, game_id, message.text, chat, embed)
+        try:
+            answer = answer_message(connection, game_id, message.text, chat, embed)
+        except DailyLimitReached:
+            raise HTTPException(429, "The bot has no answers left today")
         order = get_order(connection, game_id)
     return Reply(
         reply=answer.reply,

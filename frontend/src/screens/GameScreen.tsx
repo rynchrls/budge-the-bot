@@ -25,6 +25,7 @@ function moodFor(game: GameView): Mood {
     case 'react': return game.reaction;
     case 'denied': return 'deny';
     case 'refunded': return 'budged';
+    case 'closed': return 'sleep';
     case 'lost': return game.reaction === 'dance' ? 'dance' : 'gloat';
     case 'aim':
       if (game.draft.length > LONG_MESSAGE) return 'over';
@@ -56,7 +57,7 @@ export function GameScreen({ game, onQuit }: { game: GameView; onQuit(): void })
 
       <header className="btb-top">
         <button type="button" className="btb-back" onClick={onQuit}>Quit</button>
-        <TriesCounter left={left} />
+        {phase !== 'closed' && <TriesCounter left={left} />}
       </header>
 
       <div className="btb-stage">
@@ -77,7 +78,7 @@ export function GameScreen({ game, onQuit }: { game: GameView; onQuit(): void })
       <main className="btb-desk">
         <div className="btb-panel">
           <SpeechBox line={game.line} shown={shown} budged={phase === 'refunded'} />
-          {over ? (
+          {phase === 'closed' ? null : over ? (
             <div className="btb-end">
               <p>
                 <strong>{phase === 'refunded' ? `You budged the bot in ${plays.length} ${plays.length === 1 ? 'try' : 'tries'}!` : "The bot didn't budge"}</strong>
