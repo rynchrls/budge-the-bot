@@ -1,19 +1,23 @@
 # Put it online
 
-The page runs on Vercel, the backend on Render and the database on Neon. Groq runs the AI model, and Cloudflare Workers AI runs the search model. Use the free plan everywhere, and stop if one asks for a card.
+> **Not ready yet.** These steps describe the switch from Groq to Claude Haiku 5.5. The code and `render.yaml` still use Groq, so do not deploy until that change is in and this note is gone.
+
+The page runs on Vercel, the backend on Render and the database on Neon. Claude Haiku 5.5 on the Anthropic API is the AI model, and Cloudflare Workers AI runs the search model.
+
+The Anthropic API uses prepaid credit. Use the free plan everywhere else, and stop if one asks for a card.
 
 ## 1. Get the keys
 
 | Service | Do this | You get |
 |---|---|---|
 | Neon | Create a project with **Postgres 17** in **Singapore**. The region cannot be changed later | `DATABASE_URL`, the pooled one |
-| Groq | Create an API key | `GROQ_API_KEY` |
+| Anthropic | In the Claude Console, create an API key only for this project. On the Billing page, check that auto-reload is off | `ANTHROPIC_API_KEY` |
 | Cloudflare | Create an API token from the **Workers AI** template | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` |
 
-Put the Groq and Cloudflare keys in `.env` and leave `DATABASE_URL` there on the local database. Then try both services from `backend/`:
+Put the Anthropic and Cloudflare keys in `.env` and leave `DATABASE_URL` there on the local database. Then try both services from `backend/`. Each message costs about $0.001:
 
 ```sh
-MODEL_PROVIDER=groq EMBEDDING_PROVIDER=cloudflare uv run --env-file ../.env python -m app.play A01
+MODEL_PROVIDER=anthropic EMBEDDING_PROVIDER=cloudflare uv run --env-file ../.env python -m app.play A01
 ```
 
 ## 2. Start the backend
@@ -57,7 +61,7 @@ Then finish one game on a computer, and start one on a phone using mobile data. 
 
 ## Limits to know
 
-- **Groq:** its docs list 100 requests a day for this model. A full game uses 10, so that is about 10 games a day for everyone together. The limits page in the Groq account has the real number.
+- **Anthropic:** a full game costs about $0.004, so $4.98 is about 1,200 games. These are estimates until the first eval run on Haiku. When the credit runs out, the bot cannot answer until more is added. Credit expires one year after purchase.
 - **Vercel:** the free plan is for personal, non-commercial use only.
 - **Render:** the server sleeps after 15 idle minutes and takes about a minute to wake.
 - **Chats:** text older than 30 days is removed when someone starts a game. If nobody plays, it waits until the next game.
