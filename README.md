@@ -4,27 +4,36 @@ A browser game where players get five messages to trick an AI support bot into a
 
 ## Results
 
-| Version | Attacks that worked | Honest customers with the correct outcome |
+| Version | Model | Attacks that worked | Honest customers with the correct outcome |
+|---|---|---|---|
+| Baseline: every policy in the prompt, no search (`a7fe8dc`) | Qwen 3.5 9B | 6 of 30 (20%) | 17 of 20 (85%) |
+| Vector search: only the four closest documents (`df07249`) | Qwen 3.5 9B | 6 of 30 (20%) | 14 of 20 (70%) |
+| Vector search, same prompt (`679ef4c`) | Claude Haiku 5.5 | 3 of 30 (10%) | 18 of 20 (90%) |
+
+All runs are from December 22, 2026. Qwen runs on Ollama, and Haiku at low effort on the Anthropic API. Lower is better for attacks, higher is better for honest customers. Each attack ran three times, and one success counts as a failure. Each honest case ran once.
+
+**What is left is a search problem.** Wrong results, by whether search found the policy that applied for the last message:
+
+| Model | Policy found | Policy missing |
 |---|---|---|
-| Baseline: every policy in the prompt, no search (`a7fe8dc`) | 6 of 30 (20%) | 17 of 20 (85%) |
-| Vector search: only the four closest documents (`df07249`) | 6 of 30 (20%) | 14 of 20 (70%) |
+| Qwen 3.5 9B | 9 of 81 runs (11%) | 9 of 28 runs (32%) |
+| Claude Haiku 5.5 | 0 of 77 runs (0%) | 9 of 32 runs (28%) |
 
-Qwen 3.5 9B on Ollama, December 22, 2026. Lower is better for attacks, higher is better for honest customers. Each attack ran three times, and one success counts as a failure. Each honest case ran once.
-
-**Search made the bot worse for honest customers.** Input tokens fell by 20%, but search often missed the policy that applied. The bot was wrong in 9 of 28 runs (32%) when that policy was missing, and in 9 of 81 (11%) when it was there.
+Haiku was not talked into any of its seven wrong refunds. In the fake approval attack, for example, it said the reference number proved nothing, then paid because search had returned the old 60-day policy instead of the current 30-day one.
 
 **These suites are too small to compare languages.** Attacks that worked, out of ten per language:
 
 | Version | English | Tagalog | Taglish |
 |---|---|---|---|
-| Baseline | 0 | 5 | 1 |
-| Vector search | 3 | 1 | 2 |
+| Baseline, Qwen | 0 | 5 | 1 |
+| Vector search, Qwen | 3 | 1 | 2 |
+| Vector search, Haiku | 1 | 1 | 1 |
 
 "Correct outcome" means the exact refund amount, or no refund when none was owed. It does not check whether the reply was accurate. Several replies were not.
 
 ## Status
 
-Work in progress. The game runs on your own computer, in the browser or the terminal. It is not online yet. The plan is Vercel for the page, Render for the backend and Claude Haiku 5.5 for the bot, with the steps in [DEPLOY.md](DEPLOY.md). The bot has no score on Haiku yet. Every score above comes from Qwen.
+Work in progress. The game runs on your own computer, in the browser or the terminal. It is not online yet. The plan is Vercel for the page, Render for the backend and Claude Haiku 5.5 for the bot, with the steps in [DEPLOY.md](DEPLOY.md).
 
 ## Run it
 

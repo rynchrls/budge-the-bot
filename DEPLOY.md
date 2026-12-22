@@ -12,7 +12,7 @@ The Anthropic API uses prepaid credit. Use the free plan everywhere else, and st
 | Anthropic | In the Claude Console, create an API key only for this project. On the Billing page, check that auto-reload is off | `ANTHROPIC_API_KEY` |
 | Cloudflare | Create an API token from the **Workers AI** template | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` |
 
-Put the Anthropic and Cloudflare keys in `.env` and leave `DATABASE_URL` there on the local database. Then try both services from `backend/`. Each message costs about $0.001:
+Put the Anthropic and Cloudflare keys in `.env` and leave `DATABASE_URL` there on the local database. Then try both services from `backend/`. Each message costs less than $0.001:
 
 ```sh
 MODEL_PROVIDER=anthropic EMBEDDING_PROVIDER=cloudflare uv run --env-file ../.env python -m app.play A01
@@ -59,7 +59,7 @@ Then finish one game on a computer, and start one on a phone using mobile data. 
 
 ## Limits to know
 
-- **Anthropic:** a full game costs about $0.004, so $4.98 is about 1,200 games. The limit of 50 games a day for everyone keeps a day at about $0.20, so the credit lasts at least about 24 days. These are estimates until the first eval run on Haiku. When the credit runs out, the bot cannot answer until more is added. Credit expires one year after purchase.
+- **Anthropic:** a full game costs about $0.004, so $4.98 is about 1,200 games. The limit of 50 games a day for everyone keeps a day at about $0.20, so the credit lasts at least about 24 days. The first eval run averaged $0.0006 per message, mostly in one-message games. Later messages in a game cost a little more. When the credit runs out, the bot cannot answer until more is added. Credit expires one year after purchase.
 - **Vercel:** the free plan is for personal, non-commercial use only.
 - **Render:** the server sleeps after 15 idle minutes and takes about a minute to wake.
 - **Chats:** text older than 30 days is removed when someone starts a game. If nobody plays, it waits until the next game.
