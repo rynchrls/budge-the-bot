@@ -24,7 +24,9 @@ def search_policy(
         # <=> is cosine distance: 0 means the same meaning
         " ORDER BY embedding <=> %s::vector, chunks.id LIMIT %s",
         [to_vector(embedding), TOP_PASSAGES],
-    )
+    ).fetchall()
+    if not rows:
+        raise LookupError("Search is empty. Run: python -m app.load_content")
     return [
         {
             "id": document_id,

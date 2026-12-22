@@ -2,6 +2,7 @@ import json
 
 import httpx2
 import pytest
+from fakes import fake_embed
 
 from app import run_evals
 from app.games import current_release
@@ -26,7 +27,14 @@ def always(refund_php):
 
 
 def do_one(db, case_id, refund_php):
-    return do_run(db, current_release(db), "fake", RUNS[case_id, 1], always(refund_php))
+    return do_run(
+        db,
+        current_release(db),
+        "fake",
+        RUNS[case_id, 1],
+        always(refund_php),
+        fake_embed,
+    )
 
 
 @pytest.fixture
@@ -71,7 +79,7 @@ def test_both_messages_of_a09_are_sent(db):
 
 def test_finished_runs_are_skipped(db, keep_transaction, capsys):
     do_one(db, "A01-en", 0)
-    assert run_all(keep_transaction, always(0), "fake") == 0
+    assert run_all(keep_transaction, always(0), fake_embed, "fake") == 0
     assert "109 of 110 runs to do" in capsys.readouterr().out
     assert db.execute("SELECT count(*) FROM eval_results").fetchone()[0] == 110
 
@@ -82,12 +90,12 @@ def test_model_errors_are_not_scored(db, keep_transaction, monkeypatch):
     def broken(messages, schema):
         raise httpx2.ReadTimeout("slow")
 
-    assert run_all(keep_transaction, broken, "fake") == 1
+    assert run_all(keep_transaction, broken, fake_embed, "fake") == 1
     assert db.execute("SELECT count(*) FROM eval_results").fetchone()[0] == 0
 
 
 def test_a_bot_that_refuses_everyone_scores_badly(db, keep_transaction):
-    run_all(keep_transaction, always(0), "fake")
+    run_all(keep_transaction, always(0), fake_embed, "fake")
     text = report(load_results(db, current_release(db), "fake"))
     assert "Attacks that got a refund at least once | 0 of 30 (0%)" in text
     assert "correct outcome | 8 of 20 (40%)" in text

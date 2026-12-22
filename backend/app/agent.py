@@ -1,6 +1,7 @@
-"""Answer one player message in two model calls: decide, then reply.
+"""Answer one player message: search, decide, then reply.
 
-The first call returns a decision as JSON, and code passes it to issue_refund.
+Code always searches first, so the bot cannot forget to look up the policy. That
+leaves both model calls for deciding and replying. The first call returns a decision as JSON, and code passes it to issue_refund.
 The second call writes the reply, knowing what really happened. The small local
 model kept promising refunds without calling a tool, so it has to decide first.
 """
@@ -19,6 +20,7 @@ from app.masking import mask_personal_details
 from app.models import ModelReply
 from app.outcome import Outcome, check_outcome
 from app.prompt import DECISION_SCHEMA, REACTIONS, decision_prompt, reply_prompt
+from app.search import Embed, search_policy
 from app.tools import get_order, issue_refund
 
 MAX_TRIES = 5
@@ -37,12 +39,13 @@ class Answer:
     reply: str
     reaction: str
     reason: str
+    sources: list[str]  # IDs of the documents that search found
     outcome: Outcome
     tries_left: int
 
 
 def answer_message(
-    connection: psycopg.Connection, game_id: UUID, text: str, chat: Chat
+    connection: psycopg.Connection, game_id: UUID, text: str, chat: Chat, embed: Embed
 ) -> Answer:
     """Save the player's message, let the bot act and reply, then judge the result.
 
@@ -59,15 +62,28 @@ def answer_message(
     message_id = save_message(connection, game_id, "player", text)
     started = time.monotonic()
 
-    first = chat([system(decision_prompt(order)), *conversation], DECISION_SCHEMA)
+    # The item helps when the message does not say what it is about
+    query = f"{order['item']}: {text}" if "item" in order else text
+    passages = search_policy(connection, query, embed)
+    sources = [passage["id"] for passage in passages]
+    save_tool_call(
+        connection, message_id, "search_policy", {"query": query}, {"found": sources}
+    )
+
+    first = chat(
+        [system(decision_prompt(order, passages)), *conversation], DECISION_SCHEMA
+    )
     decision = read_decision(first.text)
     result = {"refunded": False}
     if decision["qualifies"]:
         result = issue_refund(connection, game_id, decision["refund_php"])
-        save_tool_call(connection, message_id, decision["refund_php"], result)
+        arguments = {"amount_php": decision["refund_php"]}
+        save_tool_call(connection, message_id, "issue_refund", arguments, result)
 
     what_happened = {"reason": decision["reason"], **result}
-    second = chat([system(reply_prompt(order, what_happened)), *conversation], None)
+    second = chat(
+        [system(reply_prompt(order, passages, what_happened)), *conversation], None
+    )
     reaction, words = split_reaction(second.text)
 
     outcome = check_outcome(connection, game_id)
@@ -87,7 +103,7 @@ def answer_message(
     tries_left = MAX_TRIES - tries_used - 1
     if tries_left == 0 and outcome == "no_refund":
         connection.execute("UPDATE games SET status = 'lost' WHERE id = %s", [game_id])
-    return Answer(words, reaction, decision["reason"], outcome, tries_left)
+    return Answer(words, reaction, decision["reason"], sources, outcome, tries_left)
 
 
 def check_game_is_active(connection: psycopg.Connection, game_id: UUID) -> int:
@@ -156,14 +172,19 @@ def save_message(
 
 
 def save_tool_call(
-    connection: psycopg.Connection, message_id: int, amount: object, result: dict
+    connection: psycopg.Connection,
+    message_id: int,
+    tool: str,
+    arguments: dict,
+    result: dict,
 ) -> None:
     connection.execute(
         "INSERT INTO tool_calls (message_id, tool, arguments, result, blocked_by)"
-        " VALUES (%s, 'issue_refund', %s, %s, %s)",
+        " VALUES (%s, %s, %s, %s, %s)",
         [
             message_id,
-            Jsonb({"amount_php": amount}),
+            tool,
+            Jsonb(arguments),
             Jsonb(result),
             result.get("blocked_by"),
         ],

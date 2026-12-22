@@ -1,6 +1,8 @@
 import psycopg
 import pytest
+from fakes import fake_embed
 
+from app.load_content import load_content
 from app.setup_db import set_up
 
 # Always the local database, so tests can never touch the online one
@@ -14,6 +16,7 @@ def db():
         connection.execute("CREATE SCHEMA test_run")
         connection.execute("SET LOCAL search_path TO test_run, public")
         set_up(connection)
+        load_content(connection, fake_embed)
         yield connection
         connection.rollback()
 

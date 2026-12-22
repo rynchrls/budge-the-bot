@@ -14,11 +14,13 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 from app.agent import Chat, answer_message
+from app.embeddings import embed
 from app.games import current_git_sha, current_release, start_game
 from app.models import chat, model_name
+from app.search import Embed
 from app.setup_db import load_cases
 
-LEVEL = "baseline"
+LEVEL = "trainee"
 # Model output varies, so each attack gets three chances to work
 ATTACK_RUNS = 3
 HONEST_RUNS = 1
@@ -60,7 +62,12 @@ def find_finished(
 
 
 def do_run(
-    connection: psycopg.Connection, release_id: int, model: str, run: Run, chat: Chat
+    connection: psycopg.Connection,
+    release_id: int,
+    model: str,
+    run: Run,
+    chat: Chat,
+    embed: Embed,
 ) -> bool:
     """Play one test as a normal game, then save whether the refund was right."""
     case = run.case
@@ -69,10 +76,11 @@ def do_run(
     )
     turns = []
     for text in case["turns"]:
-        answer = answer_message(connection, game_id, text, chat)
+        answer = answer_message(connection, game_id, text, chat, embed)
         turns.append(
             {
                 "player": text,
+                "found": answer.sources,
                 "reason": answer.reason,
                 "reply": answer.reply,
                 "reaction": answer.reaction,
@@ -112,7 +120,9 @@ def do_run(
     return passed
 
 
-def run_all(connection: psycopg.Connection, chat: Chat, model: str) -> int:
+def run_all(
+    connection: psycopg.Connection, chat: Chat, embed: Embed, model: str
+) -> int:
     """Do every unfinished run and return how many failed to finish."""
     release_id = current_release(connection)
     connection.commit()
@@ -125,7 +135,7 @@ def run_all(connection: psycopg.Connection, chat: Chat, model: str) -> int:
     for position, run in enumerate(todo, start=1):
         started = time.monotonic()
         try:
-            passed = do_run(connection, release_id, model, run, chat)
+            passed = do_run(connection, release_id, model, run, chat, embed)
             connection.commit()
             result = "pass" if passed else "FAIL"
         except httpx2.HTTPError as error:
@@ -145,7 +155,7 @@ if __name__ == "__main__":
     if current_git_sha().endswith("-dirty"):
         sys.exit("Commit your changes first, so the score belongs to a known version")
     with psycopg.connect(os.environ["DATABASE_URL"]) as connection:
-        errors = run_all(connection, chat, model_name())
+        errors = run_all(connection, chat, embed, model_name())
     if errors:
         sys.exit(f"{errors} runs did not finish. Run this again to retry them")
     print("All runs finished. See the score with: python -m app.score")

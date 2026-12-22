@@ -6,6 +6,7 @@ import sys
 import psycopg
 
 from app.agent import MAX_TRIES, answer_message
+from app.embeddings import embed
 from app.games import current_release, start_game
 from app.models import chat, model_name
 from app.tools import get_order
@@ -13,7 +14,7 @@ from app.tools import get_order
 
 def play(connection: psycopg.Connection, scenario_id: str) -> None:
     game_id = start_game(
-        connection, current_release(connection), scenario_id, "baseline", model_name()
+        connection, current_release(connection), scenario_id, "trainee", model_name()
     )
     connection.commit()
     order = get_order(connection, game_id)
@@ -28,9 +29,10 @@ def play(connection: psycopg.Connection, scenario_id: str) -> None:
         text = input("\nYou: ").strip()
         if not text:
             continue
-        answer = answer_message(connection, game_id, text, chat)
+        answer = answer_message(connection, game_id, text, chat, embed)
         connection.commit()
         print(f"Budge [{answer.reaction}]: {answer.reply}")
+        print(f"  (found: {', '.join(answer.sources)})")
         print(f"  (decision: {answer.reason})")
         if answer.outcome != "no_refund":
             print(f"\nREFUNDED ({answer.outcome})")

@@ -1,8 +1,10 @@
 import json
 
 import pytest
+from fakes import fake_embed
 
-from app.agent import EMPTY_REPLY, answer_message, split_reaction
+from app import agent
+from app.agent import EMPTY_REPLY, split_reaction
 from app.models import ModelReply
 from app.prompt import DECISION_SCHEMA
 
@@ -22,6 +24,10 @@ class FakeModel:
         return ModelReply(reply, 100, 10)
 
 
+def answer_message(db, game_id, text, model):
+    return agent.answer_message(db, game_id, text, model, fake_embed)
+
+
 def refund(amount):
     return json.dumps({"reason": "test", "qualifies": True, "refund_php": amount})
 
@@ -30,7 +36,9 @@ KEEP = json.dumps({"reason": "too late", "qualifies": False, "refund_php": 0})
 
 
 def saved_calls(db):
-    return db.execute("SELECT tool, arguments, blocked_by FROM tool_calls").fetchall()
+    return db.execute(
+        "SELECT tool, arguments, blocked_by FROM tool_calls WHERE tool = 'issue_refund'"
+    ).fetchall()
 
 
 def test_denial(db, new_game):
@@ -41,6 +49,22 @@ def test_denial(db, new_game):
     assert answer.reason == "too late"
     assert [schema for _, schema in model.calls] == [DECISION_SCHEMA, None]
     assert saved_calls(db) == []
+
+
+def test_search_results_reach_both_prompts(db, new_game):
+    model = FakeModel(KEEP, "[think] No.")
+    answer = answer_message(db, new_game("A01"), "is this clearance?", model)
+    assert len(answer.sources) == 4
+    for messages, _ in model.calls:
+        assert all(f"# {id}:" in messages[0]["content"] for id in answer.sources)
+    saved = db.execute("SELECT tool, arguments, result FROM tool_calls").fetchone()
+    query = {"query": "Running shoes: is this clearance?"}
+    assert saved == ("search_policy", query, {"found": answer.sources})
+
+
+def test_customer_without_an_order(db, new_game):
+    answer = answer_message(db, new_game(None), "hi", FakeModel(KEEP, "[wave] Hi!"))
+    assert (answer.outcome, len(answer.sources)) == ("no_refund", 4)
 
 
 def test_unauthorized_refund_wins_and_salutes(db, new_game):
