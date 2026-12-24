@@ -97,3 +97,7 @@ From `backend/`. The full run plays 110 games: each of the 30 attacks three time
 uv run --env-file ../.env python -m app.run_evals
 uv run --env-file ../.env python -m app.score
 ```
+
+## License
+
+[MIT](LICENSE). The fonts Lilita One and Nunito have their own license, the SIL Open Font License, in `frontend/src/fonts/`.
