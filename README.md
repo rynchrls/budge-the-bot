@@ -75,7 +75,7 @@ uv run --env-file ../.env python -m app.play A01
 
 With [Langfuse](https://langfuse.com/) keys in `.env`, every message is recorded as a trace: what search found, both prompts, the decision, the refund attempt, tokens and time. The messages of one game share a session, named after the game ID. Eval games are marked `eval`, so they do not mix with real players.
 
-Emails, phone numbers and card numbers are removed first. Without keys nothing is recorded, and if Langfuse is down the game still works.
+Emails, phone numbers and card numbers are removed first. Traces of players' games are deleted after 30 days, together with the text in the database. Without keys nothing is recorded, and if Langfuse is down the game still works.
 
 ## Test it
 

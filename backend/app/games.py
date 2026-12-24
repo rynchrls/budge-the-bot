@@ -2,11 +2,17 @@
 
 import os
 import subprocess
+from collections.abc import Callable
 from uuid import UUID
 
 import psycopg
 
 from app.prompt import PROMPT_VERSION
+
+MAX_TRIES = 5
+OLD = "visitor_hash IS NOT NULL AND created_at < now() - interval '30 days'"
+# Langfuse deletes at most 1,000 traces per request, and a game has up to 5
+GAMES_PER_CLEANUP = 200
 
 
 def start_game(
@@ -37,19 +43,29 @@ def lock_game(connection: psycopg.Connection, game_id: UUID) -> str | None:
     return row[0] if row else None
 
 
-def forget_old_chats(connection: psycopg.Connection) -> None:
-    """Remove what visitors wrote more than 30 days ago, and the code for their address.
+def forget_old_chats(
+    connection: psycopg.Connection, delete_traces: Callable[[list[UUID]], bool]
+) -> None:
+    """Remove what visitors wrote more than 30 days ago, here and in Langfuse.
 
-    The game, its result and its token counts stay. Test games have no visitor and
-    are left alone.
+    The code for their address goes last. It marks the games whose traces still have
+    to be deleted, so a failure is tried again when the next game starts. The game,
+    its result and its token counts stay. Test games have no visitor and are left alone.
     """
-    old = "visitor_hash IS NOT NULL AND created_at < now() - interval '30 days'"
     old_messages = (
-        f"SELECT id FROM messages WHERE game_id IN (SELECT id FROM games WHERE {old})"
+        f"SELECT id FROM messages WHERE game_id IN (SELECT id FROM games WHERE {OLD})"
     )
     connection.execute(f"DELETE FROM tool_calls WHERE message_id IN ({old_messages})")
     connection.execute(f"UPDATE messages SET content = '' WHERE id IN ({old_messages})")
-    connection.execute(f"UPDATE games SET visitor_hash = NULL WHERE {old}")
+    rows = connection.execute(
+        f"SELECT id FROM games WHERE {OLD} ORDER BY created_at LIMIT %s",
+        [GAMES_PER_CLEANUP],
+    )
+    games = [row[0] for row in rows]
+    if delete_traces(games):
+        connection.execute(
+            "UPDATE games SET visitor_hash = NULL WHERE id = ANY(%s)", [games]
+        )
 
 
 def current_release(connection: psycopg.Connection) -> int:

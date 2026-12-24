@@ -11,7 +11,7 @@ The Anthropic API uses prepaid credit. Use the free plan everywhere else, and st
 | Neon | Create a project with **Postgres 17** in **Singapore**. The region cannot be changed later | `DATABASE_URL`, the pooled one |
 | Anthropic | In the Claude Console, create an API key only for this project. On the Billing page, check that auto-reload is off | `ANTHROPIC_API_KEY` |
 | Cloudflare | Create an API token from the **Workers AI** template | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` |
-| Langfuse | Create an account in the **Japan** region on the free Hobby plan, then a project and its API keys | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` |
+| Langfuse | Create an account in the **Japan** region on the free Hobby plan, then a project and its API keys with **Full access**. The narrower choices cannot delete old chats | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` |
 
 Put the Anthropic, Cloudflare and Langfuse keys in `.env` and leave `DATABASE_URL` there on the local database. Then try them from `backend/`. Each message costs less than $0.001:
 
@@ -61,7 +61,7 @@ Then finish one game on a computer, and start one on a phone using mobile data. 
 ## Limits to know
 
 - **Anthropic:** a full game costs about $0.004, so $4.98 is about 1,200 games. The limit of 50 games a day for everyone keeps a day at about $0.20, so the credit lasts at least about 24 days. The first eval run averaged $0.0006 per message, mostly in one-message games. Later messages in a game cost a little more. When the credit runs out, the bot cannot answer until more is added. Credit expires one year after purchase.
-- **Langfuse:** the free plan includes 50,000 units a month. A message uses 5, or 6 when the bot tries a refund, so 50 full games a day use about 37,500 to 45,000. It hides traces after 30 days but does not delete them, so old ones must be deleted separately.
+- **Langfuse:** the free plan includes 50,000 units a month. A message uses 5, or 6 when the bot tries a refund, so 50 full games a day use about 37,500 to 45,000. It hides traces after 30 days but keeps them, so the backend deletes them itself.
 - **Vercel:** the free plan is for personal, non-commercial use only.
 - **Render:** the server sleeps after 15 idle minutes and takes about a minute to wake.
-- **Chats:** text older than 30 days is removed when someone starts a game. If nobody plays, it waits until the next game.
+- **Chats:** text older than 30 days is removed from the database and from Langfuse when someone starts a game. If nobody plays, it waits until the next game.

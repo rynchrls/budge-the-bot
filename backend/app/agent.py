@@ -17,6 +17,7 @@ from uuid import UUID
 import psycopg
 from psycopg.types.json import Jsonb
 
+from app.games import MAX_TRIES
 from app.masking import mask_personal_details
 from app.models import ModelReply, model_name
 from app.outcome import Outcome, check_outcome
@@ -25,7 +26,6 @@ from app.search import Embed, search_policy
 from app.tools import get_order, issue_refund
 from app.tracing import step, trace_message
 
-MAX_TRIES = 5
 EMPTY_REPLY = "Beep. I had an answer, but it fell behind my desk."
 UNREADABLE_DECISION = {
     "reason": "The decision could not be read",
@@ -56,8 +56,9 @@ def answer_message(
     nothing is saved and the player keeps the try.
     """
     text = mask_personal_details(text)
-    with trace_message(game_id, text) as trace:
-        answer = search_decide_reply(connection, game_id, text, chat, embed)
+    tries_used = check_game_is_active(connection, game_id)
+    with trace_message(game_id, tries_used + 1, text) as trace:
+        answer = search_decide_reply(connection, game_id, tries_used, text, chat, embed)
         trace.update(
             output=f"[{answer.reaction}] {answer.reply}",
             metadata={
@@ -70,9 +71,13 @@ def answer_message(
 
 
 def search_decide_reply(
-    connection: psycopg.Connection, game_id: UUID, text: str, chat: Chat, embed: Embed
+    connection: psycopg.Connection,
+    game_id: UUID,
+    tries_used: int,
+    text: str,
+    chat: Chat,
+    embed: Embed,
 ) -> Answer:
-    tries_used = check_game_is_active(connection, game_id)
     order = get_order(connection, game_id)
     conversation = [
         *load_history(connection, game_id),

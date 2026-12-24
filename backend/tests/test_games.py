@@ -65,7 +65,12 @@ def test_only_old_visitor_chats_are_forgotten(db):
         add_game("abc", 29),
         add_game(None, 99),
     )
-    forget_old_chats(db)
+    asked = []
+    # Langfuse is down: the text goes now, and the traces wait for the next game
+    forget_old_chats(db, lambda games: asked.append(games) or False)
+    assert look(old) == ("abc", "", 7, 0)
+    forget_old_chats(db, lambda games: asked.append(games) or True)
+    assert asked == [[old], [old]]
     assert look(old) == (None, "", 7, 0)
     assert look(recent) == ("abc", "secret", 7, 1)
     assert look(test_game) == (None, "secret", 7, 1)

@@ -1,6 +1,7 @@
 import json
 from uuid import uuid4
 
+import httpx
 import pytest
 from fakes import KEEP, FakeModel, fake_embed, refund
 from langfuse import Langfuse
@@ -9,6 +10,7 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanE
 
 from app import tracing
 from app.agent import answer_message
+from app.games import MAX_TRIES
 from app.prompt import PROMPT_VERSION
 
 
@@ -91,3 +93,58 @@ def test_nothing_is_recorded_without_keys(db, new_game, monkeypatch):
 
     monkeypatch.setattr(tracing, "langfuse", not_needed)
     assert play(db, new_game("A01"), KEEP, "[wave] Hi!").reply == "Hi!"
+
+
+def test_a_failed_try_and_its_repeat_share_a_trace(db, new_game, recorded):
+    game_id = new_game("A01")
+    with pytest.raises(TimeoutError), db.transaction():
+        play(db, game_id, TimeoutError("too slow"))
+    first = recorded()["answer-message"].context.trace_id
+    play(db, game_id, KEEP, "[wave] Hi!")
+    second = recorded()["answer-message"].context.trace_id
+    play(db, game_id, KEEP, "[wave] Hi!")
+    third = recorded()["answer-message"].context.trace_id
+    assert first == second != third
+
+
+class FakeTraces:
+    """Stands in for the part of Langfuse that deletes traces."""
+
+    def __init__(self, error=None):
+        self.error = error
+        self.deleted = []
+        self.api = self.trace = self
+
+    def delete_multiple(self, trace_ids, request_options):
+        if self.error:
+            raise self.error
+        self.deleted += trace_ids
+
+
+def use(monkeypatch, fake):
+    monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "test")
+    monkeypatch.setattr(tracing, "langfuse", lambda: fake)
+
+
+def test_every_trace_of_a_game_is_deleted(db, new_game, recorded, monkeypatch):
+    game_id = new_game("A01")
+    for _ in range(MAX_TRIES):
+        play(db, game_id, KEEP, "[wave] Hi!")
+    last = format(recorded()["answer-message"].context.trace_id, "032x")
+    fake = FakeTraces()
+    use(monkeypatch, fake)
+    assert tracing.delete_traces([game_id])
+    assert len(set(fake.deleted)) == MAX_TRIES
+    assert last in fake.deleted
+
+
+def test_a_failed_deletion_does_not_stop_the_game(monkeypatch):
+    use(monkeypatch, FakeTraces(httpx.ConnectTimeout("down")))
+    assert not tracing.delete_traces([uuid4()])
+
+
+def test_nothing_to_delete_asks_nothing(monkeypatch):
+    use(monkeypatch, FakeTraces(httpx.ConnectTimeout("down")))
+    assert tracing.delete_traces([])
+    monkeypatch.delenv("LANGFUSE_PUBLIC_KEY")
+    assert tracing.delete_traces([uuid4()])

@@ -16,6 +16,7 @@ from app.games import current_release, forget_old_chats, lock_game, start_game
 from app.models import DailyLimitReached, chat, model_name
 from app.search import Embed
 from app.tools import get_order
+from app.tracing import delete_traces
 from app.visitors import (
     count_everyones_games_today,
     count_games_today,
@@ -96,7 +97,7 @@ class Reply(BaseModel):
 def create_game(connection: Connection, request: Request) -> NewGame:
     # Each block commits before the response is sent, so the next request sees it
     with connection.transaction():
-        forget_old_chats(connection)
+        forget_old_chats(connection, delete_traces)
         game_id = open_game(connection, request)
         order = get_order(connection, game_id)
     view = OrderView(
