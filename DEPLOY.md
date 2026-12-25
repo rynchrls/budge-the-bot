@@ -40,6 +40,8 @@ npx vercel deploy --prod
 
 Run the last command again for every update, and also after changing `VITE_API_URL`, because the address is built into the page.
 
+`vercel link` may create `frontend/.env.local` with a Vercel token in it. Git ignores that file, and the game does not need it.
+
 Then add your domain in the Vercel project under **Settings**, **Domains**. A subdomain such as `budge.your-domain.com` leaves the rest of your domain as it is.
 
 Share only that address. The page also opens on its `vercel.app` address, but the game does not work there, because the backend accepts only the address in `ALLOWED_ORIGIN`.
