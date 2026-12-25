@@ -10,7 +10,7 @@ export interface BotFigureProps {
   className?: string;
 }
 
-/** The drawing only. No timers and no listeners: give it a mood and it holds that pose. */
+/** The drawing only. Hidden props do not animate, to save phone batteries. No timers and no listeners: give it a mood and it holds that pose. */
 export function BotFigure({ mood, talking = false, look, className }: BotFigureProps) {
   const p = resolvePose(mood, talking, look);
   return (
@@ -61,8 +61,8 @@ export function BotFigure({ mood, talking = false, look, className }: BotFigureP
               <rect x="180" y="152" width="84" height="11" fill="#6C63E8" />
             </g>
             <g opacity={p.tears} fill="#BDEBFF" stroke="#1B1B3A" strokeWidth="5">
-              <path d="M124 146C112 164 112 172 124 174C136 172 136 164 124 146Z" style={{ animation: "botFall 0.8s ease-in infinite" }} />
-              <path d="M238 146C226 164 226 172 238 174C250 172 250 164 238 146Z" style={{ animation: "botFall 0.8s ease-in 0.35s infinite" }} />
+              <path d="M124 146C112 164 112 172 124 174C136 172 136 164 124 146Z" style={{ animation: p.tears ? "botFall 0.8s ease-in infinite" : undefined }} />
+              <path d="M238 146C226 164 226 172 238 174C250 172 250 164 238 146Z" style={{ animation: p.tears ? "botFall 0.8s ease-in 0.35s infinite" : undefined }} />
             </g>
             <g style={{ transform: p.headset, transformOrigin: "180px 110px", transition: "transform 0.3s cubic-bezier(0.3, 1.6, 0.5, 1)" }}>
               <path d="M56 100C56 -12 304 -12 304 100" fill="none" stroke="#1B1B3A" strokeWidth="24" strokeLinecap="round" />
@@ -73,8 +73,8 @@ export function BotFigure({ mood, talking = false, look, className }: BotFigureP
               <rect x="116" y="188" width="38" height="22" rx="11" fill="#1B1B3A" />
             </g>
             <g opacity={p.sweat} fill="#BDEBFF" stroke="#1B1B3A" strokeWidth="5">
-              <path d="M74 26C62 44 62 54 74 56C86 54 86 44 74 26Z" style={{ animation: "botFall 0.9s ease-in infinite" }} />
-              <path d="M288 26C276 44 276 54 288 56C300 54 300 44 288 26Z" style={{ animation: "botFall 0.9s ease-in 0.4s infinite" }} />
+              <path d="M74 26C62 44 62 54 74 56C86 54 86 44 74 26Z" style={{ animation: p.sweat ? "botFall 0.9s ease-in infinite" : undefined }} />
+              <path d="M288 26C276 44 276 54 288 56C300 54 300 44 288 26Z" style={{ animation: p.sweat ? "botFall 0.9s ease-in 0.4s infinite" : undefined }} />
             </g>
           </g>
           <g style={{ transform: p.left, transition: "transform 0.24s cubic-bezier(0.3, 1.5, 0.5, 1)" }}>
@@ -110,15 +110,15 @@ export function BotFigure({ mood, talking = false, look, className }: BotFigureP
           </g>
           <g fontFamily="Lilita One, sans-serif" stroke="#1B1B3A" strokeWidth="9" strokeLinejoin="round" style={{ paintOrder: "stroke" }}>
             <g opacity={p.zzz} fill="#FFFFFF">
-              <text x="296" y="52" fontSize="34" style={{ animation: "botFloat 2s ease-out infinite" }}>Z</text>
-              <text x="322" y="18" fontSize="46" style={{ animation: "botFloat 2s ease-out 0.7s infinite" }}>Z</text>
+              <text x="296" y="52" fontSize="34" style={{ animation: p.zzz ? "botFloat 2s ease-out infinite" : undefined }}>Z</text>
+              <text x="322" y="18" fontSize="46" style={{ animation: p.zzz ? "botFloat 2s ease-out 0.7s infinite" : undefined }}>Z</text>
             </g>
             <g opacity={p.ask} fill="#FFC931">
               <text x="308" y="40" fontSize="66">?</text>
             </g>
             <g opacity={p.hearts} fill="#FF7A9C">
-              <path d="M320 40C306 26 288 44 320 66C352 44 334 26 320 40Z" strokeWidth="7" style={{ animation: "botFloat 1.6s ease-out infinite" }} />
-              <path d="M36 30C22 16 4 34 36 56C68 34 50 16 36 30Z" strokeWidth="7" style={{ animation: "botFloat 1.6s ease-out 0.6s infinite" }} />
+              <path d="M320 40C306 26 288 44 320 66C352 44 334 26 320 40Z" strokeWidth="7" style={{ animation: p.hearts ? "botFloat 1.6s ease-out infinite" : undefined }} />
+              <path d="M36 30C22 16 4 34 36 56C68 34 50 16 36 30Z" strokeWidth="7" style={{ animation: p.hearts ? "botFloat 1.6s ease-out 0.6s infinite" : undefined }} />
             </g>
             <g opacity={p.stars} fill="#FFC931">
               <path d="M92 -14L99 2L116 4L103 15L107 32L92 23L77 32L81 15L68 4L85 2Z" strokeWidth="6" />

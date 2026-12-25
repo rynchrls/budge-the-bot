@@ -32,7 +32,7 @@ export function TitleScreen({ onPlay, onScoreboard, codeUrl }: TitleScreenProps)
       <div className="btb__room"><Office showSign={false} /></div>
       <main className="btb-title">
         <h1 className="btb-title__logo">Budge the Bot</h1>
-        <div className="btb-title__bot"><Bot mood={mood} say={say} /></div>
+        <div className="btb-floor"><div className="btb-title__bot"><Bot mood={mood} say={say} /></div></div>
         <div className="btb-desk">
           <div className="btb-title__panel">
             <p className="btb-title__tagline">Your return is too late for a refund. Talk him into it anyway.</p>

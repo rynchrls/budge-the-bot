@@ -1,6 +1,8 @@
 /* All interface styles. Colors and fonts come from tokens/tokens.css. */
 .btb { position: relative; container-type: inline-size; overflow: hidden; min-height: 100dvh; background: var(--btb-wall); color: var(--btb-ink); font-family: var(--btb-font-body); font-weight: 800; display: flex; flex-direction: column; }
 .btb *, .btb *::before { box-sizing: border-box; }
+.btb button { touch-action: manipulation; } /* poking him fast must not zoom the page */
+.btb-narrow { display: none; }
 .btb__room { position: absolute; inset: 0; }
 .btb-office { display: block; width: 100%; height: 100%; }
 
@@ -12,7 +14,7 @@
   box-shadow: inset 0 0 0 5px var(--btb-go), inset 0 0 0 9px var(--btb-paper), 0 8px 0 var(--btb-ink);
   transform: rotate(-3deg); transition: transform 0.12s ease-out, box-shadow 0.12s ease-out;
 }
-.btb-stamp:hover { transform: translateY(-4px); box-shadow: inset 0 0 0 5px var(--btb-go), inset 0 0 0 9px var(--btb-paper), 0 12px 0 var(--btb-ink); }
+@media (hover: hover) { .btb-stamp:hover { transform: translateY(-4px); box-shadow: inset 0 0 0 5px var(--btb-go), inset 0 0 0 9px var(--btb-paper), 0 12px 0 var(--btb-ink); } } /* on touch screens, hover would stick after a tap */
 .btb-stamp:active { transform: translateY(8px) rotate(-3deg) scale(0.96); }
 .btb-stamp:active, .btb-stamp:disabled { box-shadow: inset 0 0 0 5px var(--btb-go), inset 0 0 0 9px var(--btb-paper), 0 0 0 var(--btb-ink); }
 .btb-stamp:disabled { transform: translateY(8px); opacity: 0.55; cursor: default; }
@@ -49,6 +51,8 @@
 .btb-tries { display: flex; align-items: center; gap: 10px; border-radius: 999px; padding: 10px 18px; background: var(--btb-ink); color: var(--btb-paper); font-size: 17px; line-height: 1.3; }
 .btb-tries__forms { display: flex; gap: 5px; }
 .btb-stage { position: relative; z-index: 1; flex: 1; min-height: 320px; }
+/* Where the bot stands. On phones it is the space left over, and he shrinks to fit it. */
+.btb-floor { display: contents; }
 .btb-stage__bot { position: absolute; left: 50%; bottom: -10px; width: clamp(236px, 25cqw, 316px); transform: translateX(-50%); }
 .btb-receipt { position: absolute; left: 16px; top: 14px; z-index: 2; width: min(236px, 60cqw); padding: 11px 14px 6px; background: var(--btb-paper); border: 4px solid var(--btb-ink); border-bottom: 0; font-size: 16px; line-height: 1.35; text-wrap: balance; }
 .btb-receipt strong { display: block; font-family: var(--btb-font-display); font-weight: 400; font-size: 20px; }
@@ -66,11 +70,13 @@
 .btb-speech { position: relative; min-height: 82px; padding: 24px 20px 14px; background: var(--btb-paper); border: var(--btb-line) solid var(--btb-ink); border-radius: 20px; font-size: 19px; line-height: 1.4; }
 .btb-speech__tag { position: absolute; left: 16px; top: -19px; padding: 2px 14px; border: 4px solid var(--btb-ink); border-radius: 12px; background: var(--btb-bot); font-family: var(--btb-font-display); font-weight: 400; }
 .btb-speech__tag--budged { background: var(--btb-bot-screen); }
-.btb-write { display: flex; flex-wrap: wrap; gap: 20px 12px; align-items: stretch; }
-.btb-write textarea { flex: 1 1 260px; min-width: 0; padding: 13px 17px; resize: none; background: var(--btb-paper); color: var(--btb-ink); border: var(--btb-line) solid var(--btb-ink); border-radius: var(--btb-radius-box); font: inherit; font-size: 19px; line-height: 1.4; }
+.btb-write { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: stretch; }
+.btb-write textarea { min-width: 0; padding: 13px 17px; resize: none; background: var(--btb-paper); color: var(--btb-ink); border: var(--btb-line) solid var(--btb-ink); border-radius: var(--btb-radius-box); font: inherit; font-size: 19px; line-height: 1.4; }
 .btb-write textarea::placeholder { color: var(--btb-placeholder); opacity: 1; }
-.btb-write .btb-stamp { flex: 0 0 auto; margin: 0 4px 8px; }
-.btb-panel > .btb-link { align-self: center; }
+.btb-write .btb-stamp { margin: 0 4px 8px; }
+.btb-write .btb-link { grid-column: 1 / -1; justify-self: center; }
+.btb-speech__more { position: absolute; right: 12px; bottom: -14px; z-index: 1; padding: 2px 12px; border: 4px solid var(--btb-ink); border-radius: 10px; background: var(--btb-paper); color: inherit; cursor: pointer; font: inherit; font-size: 15px; }
+.btb-speech__more::after { content: ''; position: absolute; inset: -14px -10px -4px; } /* easier to tap */
 .btb-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; padding: 18px 20px 24px; background: var(--btb-ink); color: var(--btb-paper); border-radius: 20px; font-size: 18px; line-height: 1.4; }
 .btb-end > p { flex: 1 1 280px; margin: 0; }
 .btb-end strong { display: block; font-family: var(--btb-font-display); font-weight: 400; font-size: 27px; line-height: 1.15; color: var(--btb-bot); }
@@ -85,9 +91,52 @@
 .btb-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* ---- Phones ---- */
+/* Everything fits one screen without scrolling. Phone browsers show only about 550 to
+   740px of height. Below about 500px the page scrolls instead of cutting anything off. */
+@media (max-width: 759px) {
+  .btb { height: 100dvh; min-height: max-content; }
+}
 @container (max-width: 759px) {
-  .btb-write .btb-stamp { flex-grow: 1; }
-  .btb-office__sign { display: none; } /* the receipt needs that space */
+  .btb-office__sign { display: none; }
+  .btb-wide { display: none; }
+  .btb-narrow { display: inline; }
+  .btb-floor { display: block; position: relative; z-index: 2; flex: 1 1 0; align-self: stretch; min-height: 84px; container-type: size; }
+  .btb-desk { border-top-width: 6px; }
+  .btb-desk::before { height: 13px; border-bottom-width: 4px; }
+
+  .btb-title { padding-top: 14px; }
+  .btb-title__bot { position: absolute; left: 50%; bottom: -8px; width: min(250px, 90cqh); transform: translateX(-50%); }
+  .btb-title__panel { padding: 14px 16px 12px; gap: 10px; }
+  .btb-title__tagline { font-size: 20px; line-height: 1.3; }
+  .btb-title__note { font-size: 15px; line-height: 1.35; }
+  .btb-title__panel .btb-stamp { margin: 2px 0 10px; }
+  .btb-stamp--play { font-size: 42px; padding: 18px 56px 17px; }
+  .btb-title__links:empty { display: none; }
+
+  .btb-top { padding: 10px 12px 0; }
+  .btb-back { font-size: 18px; padding: 8px 14px; }
+  .btb-tries { padding: 8px 14px; font-size: 16px; white-space: nowrap; }
+  .btb-stage { display: flex; flex-direction: column; min-height: 0; }
+  .btb-stage__bot { bottom: -8px; width: min(250px, 102cqh); }
+  .btb-result { bottom: 14px; }
+  .btb-result--refunded { bottom: 18px; }
+  .btb-result span { padding: 6px 16px 9px; border-width: 6px; border-radius: 13px; box-shadow: 0 0 0 4px var(--btb-ink); font-size: 32px; }
+  .btb-receipt { position: relative; left: 0; top: 0; z-index: 1; width: auto; margin: 8px 12px 14px; padding: 5px 10px 2px; font-size: 15px; text-align: center; }
+  .btb-receipt svg { height: 12px; }
+  .btb-panel { padding: 20px 12px 12px; gap: 8px; }
+  .btb-speech { height: clamp(122px, 28dvh, 200px); min-height: 0; padding: 17px 13px 6px; font-size: 16px; line-height: 1.35; }
+  .btb-speech__text { height: 100%; overflow-y: auto; }
+  .btb-speech__tag { top: -18px; }
+  .btb-write { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btb-write textarea { flex: 1 1 100%; padding: 8px 13px; font-size: 17px; }
+  .btb-write .btb-link { order: 1; margin: 0; padding: 4px 8px; font-size: 16px; }
+  .btb-write .btb-stamp { order: 2; flex: 1 1 0; margin: 0 4px 8px; padding: 14px 16px; font-size: 26px; }
+  .btb-end { gap: 10px; padding: 12px 14px 18px; font-size: 16px; }
+  .btb-end strong { font-size: 23px; }
+  .btb-end > p { flex-basis: 100%; }
+  .btb-end > div { flex: 1; flex-wrap: nowrap; justify-content: space-between; gap: 6px; }
+  .btb-end .btb-link { padding: 4px 2px; font-size: 16px; white-space: nowrap; }
+  .btb-end .btb-stamp { padding: 14px 18px; font-size: 21px; }
 }
 
 @keyframes btbStamp { from { transform: rotate(-8deg) scale(2.4); opacity: 0; } to { transform: rotate(-8deg); opacity: 1; } }

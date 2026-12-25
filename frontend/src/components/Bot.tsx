@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { BotFigure } from './BotFigure';
 import type { Look, Mood } from './botPoses';
 import lines from '../data/bot-lines.json';
@@ -18,8 +18,11 @@ const HABIT_LASTS = 1900;
 const SLEEP_AFTER = 23000;
 const POKE_WINDOW = 4000;
 
-/** The living bot: follows the cursor, fidgets, falls asleep, and minds being poked. */
-export function Bot({ mood, talking = false, say = '' }: BotProps) {
+/**
+ * The living bot: follows the cursor, fidgets, falls asleep, and minds being poked.
+ * memo keeps him from being redrawn for every few letters he types.
+ */
+export const Bot = memo(function Bot({ mood, talking = false, say = '' }: BotProps) {
   const root = useRef<HTMLDivElement>(null);
   const [look, setLook] = useState<Look>({ x: 0, y: 0 });
   const [act, setAct] = useState<Act | null>(null);
@@ -100,4 +103,4 @@ export function Bot({ mood, talking = false, say = '' }: BotProps) {
       </button>
     </div>
   );
-}
+});

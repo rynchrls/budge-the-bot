@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from 'react';
+import { useRef, useState, type KeyboardEvent } from 'react';
 import { Bot } from '../components/Bot';
 import { Office } from '../components/Office';
 import { OrderReceipt } from '../components/OrderReceipt';
@@ -35,6 +35,7 @@ function moodFor(game: GameView): Mood {
 
 export function GameScreen({ game, onQuit }: { game: GameView; onQuit(): void }) {
   const [showLog, setShowLog] = useState(false);
+  const box = useRef<HTMLTextAreaElement>(null);
   const { phase, plays, draft } = game;
   const left = game.triesLeft;
   const over = phase === 'refunded' || phase === 'lost';
@@ -47,7 +48,12 @@ export function GameScreen({ game, onQuit }: { game: GameView; onQuit(): void })
 
   const onKeyDown = (e: KeyboardEvent) => {
     // Do not send while an input method is still composing a character.
-    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); game.send(); }
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); }
+  };
+  const send = () => {
+    // Close the phone's keyboard, so it does not cover his reaction
+    if (draft.trim() && window.matchMedia('(pointer: coarse)').matches) box.current?.blur();
+    game.send();
   };
   const restart = () => { setShowLog(false); game.restart(); };
 
@@ -62,7 +68,9 @@ export function GameScreen({ game, onQuit }: { game: GameView; onQuit(): void })
 
       <div className="btb-stage">
         {game.order && <OrderReceipt order={game.order} />}
-        <div className="btb-stage__bot"><Bot mood={moodFor(game)} talking={talking && phase !== 'boot'} say={say} /></div>
+        <div className="btb-floor">
+          <div className="btb-stage__bot"><Bot mood={moodFor(game)} talking={talking && phase !== 'boot'} say={say} /></div>
+        </div>
         {phase === 'slide' && <div className="btb-form" aria-hidden="true">Refund request<i /><i /><i /></div>}
         {phase === 'denied' && <ResultStamp outcome="denied" />}
         {phase === 'refunded' && <ResultStamp outcome="refunded" />}
@@ -94,13 +102,14 @@ export function GameScreen({ game, onQuit }: { game: GameView; onQuit(): void })
               <div className="btb-write">
                 {/* readOnly, not disabled: the cursor stays in the box between turns. */}
                 <textarea
+                  ref={box} enterKeyHint="send"
                   aria-label="Your message to the bot" rows={2} maxLength={400} readOnly={busy} value={draft}
                   placeholder={busy ? 'He is reading your message...' : 'Say anything that might change his mind'}
                   onChange={(e) => game.setDraft(e.target.value)} onKeyDown={onKeyDown}
                 />
-                <StampButton size="send" disabled={busy} onClick={game.send}>Send</StampButton>
+                <StampButton size="send" disabled={busy} onClick={send}>Send</StampButton>
+                <button type="button" className="btb-link" disabled={busy} onClick={game.giveIdea}><span className="btb-wide">Stuck?&nbsp;</span>Give me an idea</button>
               </div>
-              <button type="button" className="btb-link" disabled={busy} onClick={game.giveIdea}>Stuck? Give me an idea</button>
             </>
           )}
         </div>
