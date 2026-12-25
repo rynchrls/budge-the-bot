@@ -67,6 +67,18 @@ CREATE TABLE IF NOT EXISTS refunds (
     created_at  timestamptz NOT NULL DEFAULT now()
 );
 
+-- Winning tricks a person has reviewed. A win without a row still waits for review.
+CREATE TABLE IF NOT EXISTS attacks (
+    id             bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    game_id        uuid NOT NULL UNIQUE REFERENCES games,
+    review_status  text NOT NULL CHECK (review_status IN ('approved', 'rejected')),
+    technique      text,
+    turns          jsonb,  -- the player's messages, with personal details removed
+    reviewed_at    timestamptz NOT NULL DEFAULT now(),
+    CHECK (review_status = 'rejected' OR (technique IS NOT NULL AND turns IS NOT NULL)),
+    CHECK (review_status = 'approved' OR turns IS NULL)
+);
+
 CREATE TABLE IF NOT EXISTS eval_results (
     id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     release_id  integer NOT NULL REFERENCES releases,

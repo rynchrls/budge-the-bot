@@ -60,6 +60,16 @@ All four lines must say PASS. The last one matters most: it pretends to have oth
 
 Then finish one game on a computer, and start one on a phone using mobile data. Both should work, because they count as different visitors.
 
+## 5. Review the wins every week
+
+From `backend/`, with the Neon address in `.env` as `NEON_DATABASE_URL`:
+
+```sh
+uv run --env-file ../.env python -m app.review_attacks online
+```
+
+Wins not reviewed within 30 days lose their text.
+
 ## Limits to know
 
 - **Anthropic:** a full game costs about $0.004, so $4.98 is about 1,200 games. The limit of 50 games a day for everyone keeps a day at about $0.20, so the credit lasts at least about 24 days. The first eval run averaged $0.0006 per message, mostly in one-message games. Later messages in a game cost a little more. When the credit runs out, the bot cannot answer until more is added. Credit expires one year after purchase.

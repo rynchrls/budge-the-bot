@@ -79,6 +79,17 @@ With [Langfuse](https://langfuse.com/) keys in `.env`, every message is recorded
 
 Emails, phone numbers and card numbers are removed first. Traces of players' games are deleted after 30 days, together with the text in the database. Without keys nothing is recorded, and if Langfuse is down the game still works.
 
+## Review winning tricks
+
+When a visitor wins, a person decides if the trick is worth keeping. From `backend/`:
+
+```sh
+uv run --env-file ../.env python -m app.review_attacks          # local games
+uv run --env-file ../.env python -m app.review_attacks online   # the live game, needs NEON_DATABASE_URL
+```
+
+It shows each win and asks to approve, reject or skip it. Approving saves the player's messages in the `attacks` table, after you hide anything personal. Nothing else is kept: the original text is still deleted after 30 days, so review wins before then.
+
 ## Test it
 
 From `backend/`, with the database running:
