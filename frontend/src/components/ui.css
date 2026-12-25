@@ -105,6 +105,7 @@
   .btb-desk::before { height: 13px; border-bottom-width: 4px; }
 
   .btb-title { padding-top: 14px; }
+  .btb-title__logo { font-size: clamp(48px, 15.4cqw, 90px); }
   .btb-title__bot { position: absolute; left: 50%; bottom: -8px; width: min(250px, 90cqh); transform: translateX(-50%); }
   .btb-title__panel { padding: 14px 16px 12px; gap: 10px; }
   .btb-title__tagline { font-size: 20px; line-height: 1.3; }
