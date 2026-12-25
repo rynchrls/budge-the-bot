@@ -27,6 +27,8 @@ MODEL_PROVIDER=anthropic EMBEDDING_PROVIDER=cloudflare uv run --env-file ../.env
 
 The build creates the tables and loads the orders and content. Pushing new code does not update the live game. Choose **Manual Deploy** in Render for that.
 
+`render.yaml` is the exception. Render applies changes to that file when they are pushed, and may redeploy to do it. To stop this, set **Auto Sync** to **No** in the Blueprint's settings.
+
 ## 3. Start the page
 
 From `frontend/`, with everything committed, because this uploads the files as they are on your computer:

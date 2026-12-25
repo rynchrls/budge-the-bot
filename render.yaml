@@ -11,7 +11,7 @@ services:
     startCommand: uv run --no-sync uvicorn app.main:app --host 0.0.0.0 --port $PORT
     # Not /health, which would keep the database awake and use up its free hours
     healthCheckPath: /
-    # A push must not change the live game by itself
+    # New code waits for a manual deploy. Changes to this file may not: see DEPLOY.md
     autoDeployTrigger: "off"
     envVars:
       - key: PYTHON_VERSION
