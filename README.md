@@ -1,5 +1,7 @@
 # Budge the Bot
 
+**[Play it at budge.rynchrls.com](https://budge.rynchrls.com)**
+
 A browser game where players get five messages to trick an AI support bot into an unauthorized refund. Every confirmed trick becomes a permanent test.
 
 ## Results
@@ -33,7 +35,7 @@ Haiku was not talked into any of its seven wrong refunds. In the fake approval a
 
 ## Status
 
-Work in progress. The game runs on your own computer, in the browser or the terminal. It is not online yet. The plan is Vercel for the page, Render for the backend and Claude Haiku 5.5 for the bot, with the steps in [DEPLOY.md](DEPLOY.md).
+The game is online at [budge.rynchrls.com](https://budge.rynchrls.com). The page runs on Vercel, the backend on Render, the database on Neon, search on Cloudflare Workers AI and the bot on Claude Haiku 5.5. [DEPLOY.md](DEPLOY.md) has the steps. If nobody has played for 15 minutes, the server takes about a minute to wake up.
 
 ## Run it
 
