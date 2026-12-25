@@ -18,21 +18,25 @@ from app.prompt import PROMPT_VERSION
 def recorded(monkeypatch):
     """Run the real Langfuse SDK, but keep the steps in memory instead of sending them."""
     memory = InMemorySpanExporter()
-    client = Langfuse(
-        # The SDK shares one client per key, so each test needs its own
-        public_key=str(uuid4()),
-        secret_key="test",
-        release="abc1234",
-        span_exporter=memory,
-        tracer_provider=TracerProvider(),
-    )
-    monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "test")
+    provider = TracerProvider()
+
+    class InMemoryLangfuse(Langfuse):
+        def __init__(self, **settings):
+            super().__init__(span_exporter=memory, tracer_provider=provider, **settings)
+
+    # The SDK shares one client per key, so each test needs its own
+    monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", str(uuid4()))
+    monkeypatch.setenv("LANGFUSE_SECRET_KEY", "test")
+    monkeypatch.setattr(tracing, "Langfuse", InMemoryLangfuse)
+    monkeypatch.setattr(tracing, "current_git_sha", lambda: "abc1234")
+    client = tracing.langfuse.__wrapped__()
     monkeypatch.setattr(tracing, "langfuse", lambda: client)
 
     def steps():
         client.flush()
         return {span.name: span for span in memory.get_finished_spans()}
 
+    steps.provider = provider
     yield steps
     client.shutdown()
 
@@ -76,6 +80,15 @@ def test_personal_details_are_never_recorded(db, new_game, recorded):
     assert "[email], [phone number]" in everything
     assert "ana@example" not in everything
     assert "0917" not in everything
+
+
+def test_only_our_own_steps_are_sent(recorded):
+    with tracing.step("generation", "decide"):
+        # What the Anthropic package does during a call
+        tracer = recorded.provider.get_tracer("com.anthropic.sdk.python")
+        with tracer.start_as_current_span("anthropic.messages.create") as span:
+            span.set_attribute("gen_ai.request.model", "claude-haiku-5-5")
+    assert list(recorded()) == ["decide"]
 
 
 def test_a_model_failure_is_recorded_and_still_raised(db, new_game, recorded):

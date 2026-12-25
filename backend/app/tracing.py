@@ -16,6 +16,7 @@ from uuid import UUID
 import httpx
 from langfuse import Langfuse, propagate_attributes
 from langfuse.api.core.api_error import ApiError
+from langfuse.span_filter import is_langfuse_span
 
 from app.games import MAX_TRIES, current_git_sha
 from app.prompt import PROMPT_VERSION
@@ -40,7 +41,8 @@ def is_on() -> bool:
 @cache
 def langfuse() -> Langfuse:
     """Return one shared client. It reads the keys and the address from the settings."""
-    return Langfuse(release=current_git_sha())
+    # The Anthropic package records its calls too, which would count each cost twice
+    return Langfuse(release=current_git_sha(), should_export_span=is_langfuse_span)
 
 
 def trace_id(game_id: UUID, try_number: int) -> str:
