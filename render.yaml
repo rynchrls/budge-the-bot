@@ -20,8 +20,9 @@ services:
         value: anthropic
       - key: EMBEDDING_PROVIDER
         value: cloudflare
+      # People on one network share an address, so this is loose. The next one caps the cost
       - key: DAILY_GAMES_PER_VISITOR
-        value: "2"
+        value: "5"
       # About $0.20 of AI credit a day
       - key: DAILY_GAMES_FOR_EVERYONE
         value: "50"

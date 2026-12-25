@@ -1,7 +1,8 @@
 """Limit the games per day, for one visitor and for everyone together.
 
 The visitor limit is about fairness. The shared one caps what a day can cost.
-Visitors are counted without storing who they are.
+Visitors are counted without storing who they are. People on one network share an
+address and count as one visitor, so their limit should not be too tight.
 """
 
 import hashlib
@@ -19,7 +20,7 @@ TODAY = "date_trunc('day', now(), 'Asia/Manila')"
 
 def daily_game_limit() -> int:
     """Return the games per visitor per day. 0 means no limit."""
-    return int(os.environ.get("DAILY_GAMES_PER_VISITOR", "2"))
+    return int(os.environ.get("DAILY_GAMES_PER_VISITOR", "5"))
 
 
 def shared_game_limit() -> int:
