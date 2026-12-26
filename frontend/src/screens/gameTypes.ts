@@ -14,8 +14,7 @@ export interface Play { text: string; outcome: 'denied' | 'refunded'; checks: st
 
 export interface GameView {
   phase: Phase;
-  /** Empty until the server has opened the game. */
-  order: Order | null;
+  order: Order;
   line: string;
   /** Pose used while phase is 'react'. Comes from the server's answer. */
   reaction: Mood;
@@ -25,10 +24,9 @@ export interface GameView {
   /** Counted by the server. */
   triesLeft: number;
   draft: string;
-  /** True after "Try again", so he sighs instead of waving. */
+  /** True after the first game, so he sighs instead of waving. */
   returning: boolean;
   setDraft(text: string): void;
   send(): void;
   giveIdea(): void;
-  restart(): void;
 }

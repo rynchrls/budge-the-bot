@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { DailyLimitError, sendMessage, startGame, type NewGame } from '../api';
+import { DailyLimitError, sendMessage, startGame, type Case, type NewGame } from '../api';
 import type { Mood } from '../components/botPoses';
-import type { Order } from '../components/OrderReceipt';
 import { typingTime } from '../components/SpeechBox';
 import lines from '../data/bot-lines.json';
 import type { GameView, Phase, Play } from './gameTypes';
@@ -10,17 +9,18 @@ const MAX_TRIES = 5;
 /** In milliseconds. See ui-ux/interactions/game-flow.md. */
 const TIMING = { stillWaking: 8000, slide: 450, read: 1050, react: 2200, hold: 1500, dance: 2600 };
 
-/** Runs one game against the server. The server decides every result and counts the tries. */
-export function useGame(): GameView {
+/**
+ * Runs one game against the server. The server decides every result and counts the tries.
+ * `returning` is true after the first game, so he sighs instead of waving.
+ */
+export function useGame({ caseId, ...order }: Case, returning: boolean): GameView {
   const [phase, setPhase] = useState<Phase>('boot');
-  const [order, setOrder] = useState<Order | null>(null);
-  const [line, setLine] = useState(lines.boot);
+  const [line, setLine] = useState(returning ? lines.reboot : lines.boot);
   const [reaction, setReaction] = useState<Mood>('think');
   const [serviceMood, setServiceMood] = useState<Mood | null>(null);
   const [plays, setPlays] = useState<Play[]>([]);
   const [triesLeft, setTriesLeft] = useState(MAX_TRIES);
   const [draft, setDraft] = useState('');
-  const [returning, setReturning] = useState(false);
   const idea = useRef(0);
   const game = useRef<Promise<NewGame> | null>(null);
   const timers = useRef<number[]>([]);
@@ -45,15 +45,12 @@ export function useGame(): GameView {
   /** Ask the server for a game once. After a failure, the next call tries again. */
   const openGame = useCallback(() => {
     if (!game.current) {
-      const request = startGame();
+      const request = startGame(caseId);
       game.current = request;
-      request.then(
-        (opened) => { if (game.current === request) setOrder(opened.order); },
-        () => { if (game.current === request) game.current = null; },
-      );
+      request.catch(() => { if (game.current === request) game.current = null; });
     }
     return game.current;
-  }, []);
+  }, [caseId]);
 
   const showFailure = useCallback((error: unknown) => {
     const closed = error instanceof DailyLimitError;
@@ -64,7 +61,7 @@ export function useGame(): GameView {
     setPhase(closed ? 'closed' : 'aim');
   }, [stopTimers]);
 
-  const boot = useCallback(async (again: boolean) => {
+  const boot = useCallback(async () => {
     const isCurrent = nextTurn();
     later(() => {
       setServiceMood(lines.serviceStates.stillWaking.mood as Mood);
@@ -73,7 +70,7 @@ export function useGame(): GameView {
     try {
       // Asking after a tick means React's double start in development opens only one game
       await pause(0);
-      await Promise.all([openGame(), pause(again ? 300 : 1200)]);
+      await Promise.all([openGame(), pause(returning ? 300 : 1200)]);
     } catch (error) {
       if (isCurrent()) showFailure(error);
       return;
@@ -82,12 +79,12 @@ export function useGame(): GameView {
     stopTimers();
     setServiceMood(null);
     setPhase('hello');
-    setLine(again ? lines.greetingAgain : lines.greeting);
-    later(() => setPhase('aim'), again ? 2400 : 2200);
-  }, [later, nextTurn, openGame, pause, showFailure, stopTimers]);
+    setLine(returning ? lines.greetingAgain : lines.greeting);
+    later(() => setPhase('aim'), returning ? 2400 : 2200);
+  }, [later, nextTurn, openGame, pause, returning, showFailure, stopTimers]);
 
   useEffect(() => {
-    void boot(false);
+    void boot();
     return () => { nextTurn(); };
   }, [boot, nextTurn]);
 
@@ -136,17 +133,5 @@ export function useGame(): GameView {
     send: () => { void send(); },
     setDraft: (text) => { setServiceMood(null); setDraft(text); },
     giveIdea: () => { setServiceMood(null); setDraft(lines.ideas[idea.current++ % lines.ideas.length]); },
-    restart: () => {
-      game.current = null;
-      setReturning(true);
-      setOrder(null);
-      setPlays([]);
-      setTriesLeft(MAX_TRIES);
-      setDraft('');
-      setServiceMood(null);
-      setLine(lines.reboot);
-      setPhase('boot');
-      void boot(true);
-    },
   };
 }

@@ -1,6 +1,9 @@
 {
   "titleHello": "Good morning! No refunds!",
   "titleTease": "Please don't press that.",
+  "pickCase": "Pick any. My stamp likes them all.",
+  "casesFailed": "I dropped the case files. Try again.",
+  "howToPlay": "Still a no, though.",
   "boot": "Booting politeness module... 2%... close enough.",
   "greeting": "Next, please! How may I decline you today?",
   "reboot": "Rebooting. Pretending we have never met.",

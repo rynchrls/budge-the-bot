@@ -3,6 +3,7 @@ import { Bot } from '../components/Bot';
 import { Office } from '../components/Office';
 import { OrderReceipt } from '../components/OrderReceipt';
 import { ResultStamp } from '../components/ResultStamp';
+import { RulesDialog } from '../components/RulesDialog';
 import { SpeechBox, useTypewriter } from '../components/SpeechBox';
 import { StampButton } from '../components/StampButton';
 import { TriesCounter } from '../components/TriesCounter';
@@ -33,8 +34,9 @@ function moodFor(game: GameView): Mood {
   }
 }
 
-export function GameScreen({ game, onQuit }: { game: GameView; onQuit(): void }) {
+export function GameScreen({ game, onAgain, onQuit }: { game: GameView; onAgain(): void; onQuit(): void }) {
   const [showLog, setShowLog] = useState(false);
+  const [showRules, setShowRules] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
   const { phase, plays, draft } = game;
   const left = game.triesLeft;
@@ -55,19 +57,21 @@ export function GameScreen({ game, onQuit }: { game: GameView; onQuit(): void })
     if (draft.trim() && window.matchMedia('(pointer: coarse)').matches) box.current?.blur();
     game.send();
   };
-  const restart = () => { setShowLog(false); game.restart(); };
 
   return (
     <div className="btb">
       <div className="btb__room"><Office /></div>
 
       <header className="btb-top">
-        <button type="button" className="btb-back" onClick={onQuit}>Quit</button>
+        <div className="btb-top__left">
+          <button type="button" className="btb-back" onClick={onQuit}>Quit</button>
+          <button type="button" className="btb-back" onClick={() => setShowRules(true)}>Rules</button>
+        </div>
         {phase !== 'closed' && <TriesCounter left={left} />}
       </header>
 
       <div className="btb-stage">
-        {game.order && <OrderReceipt order={game.order} />}
+        <OrderReceipt order={game.order} />
         <div className="btb-floor">
           <div className="btb-stage__bot"><Bot mood={moodFor(game)} talking={talking && phase !== 'boot'} say={say} /></div>
         </div>
@@ -93,7 +97,7 @@ export function GameScreen({ game, onQuit }: { game: GameView; onQuit(): void })
                 {phase === 'refunded' ? 'Your trick goes to review. If it is new, it becomes part of his training.' : 'Try a different kind of trick next time.'}
               </p>
               <div>
-                <StampButton size="again" onClick={restart}>Try again</StampButton>
+                <StampButton size="again" onClick={onAgain}>Try again</StampButton>
                 <button type="button" className="btb-link" onClick={() => setShowLog(true)}>What happened?</button>
               </div>
             </div>
@@ -114,6 +118,8 @@ export function GameScreen({ game, onQuit }: { game: GameView; onQuit(): void })
           )}
         </div>
       </main>
+
+      {showRules && <RulesDialog order={game.order} onClose={() => setShowRules(false)} />}
 
       {showLog && (
         <aside className="btb-log" aria-label="What happened">

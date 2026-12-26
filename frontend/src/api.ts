@@ -1,6 +1,9 @@
 import type { Mood } from './components/botPoses';
 import type { Order } from './components/OrderReceipt';
 
+/** An order the player can choose. */
+export interface Case extends Order { caseId: string }
+
 export interface NewGame { gameId: string; order: Order; triesLeft: number }
 
 export interface Answer {
@@ -27,7 +30,7 @@ const MAX_LOST = 3;
 /** Empty while developing, because Vite passes requests on to the backend. */
 const SERVER = import.meta.env.VITE_API_URL ?? '';
 
-export const startGame = () => post<NewGame>('/api/games');
+export const startGame = (caseId: string) => post<NewGame>('/api/games', { caseId });
 
 /**
  * Send a message, and send it again if the connection drops. The try number makes that safe:
@@ -48,16 +51,17 @@ export async function sendMessage(gameId: string, text: string, tryNumber: numbe
   }
 }
 
-/** The free server sleeps when nobody plays. This wakes it before the player presses Play. */
-export function wakeServer() {
-  fetch(`${SERVER}/health`).catch(() => {});
+export async function getCases(): Promise<Case[]> {
+  const response = await fetch(`${SERVER}/api/cases`);
+  if (!response.ok) throw new Error(`The server answered ${response.status}`);
+  return response.json();
 }
 
-async function post<T>(path: string, body?: object): Promise<T> {
+async function post<T>(path: string, body: object): Promise<T> {
   const response = await fetch(SERVER + path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body ?? {}),
+    body: JSON.stringify(body),
   });
   if (response.status === 429) throw new DailyLimitError();
   if (response.status === 423) throw new StillAnsweringError();
