@@ -18,6 +18,7 @@ from app.search import Embed
 from app.tools import get_order
 from app.tracing import delete_traces
 from app.visitors import (
+    change_case,
     count_everyones_games_today,
     count_games_today,
     daily_game_limit,
@@ -70,6 +71,15 @@ class OrderView(BaseModel):
     daysSinceDelivery: int
 
 
+class CaseView(OrderView):
+    caseId: str
+
+
+class GameChoice(BaseModel):
+    # Pages opened before players could choose do not send it, and get a random case
+    caseId: str | None = None
+
+
 class NewGame(BaseModel):
     gameId: UUID
     order: OrderView
@@ -96,23 +106,46 @@ class Reply(BaseModel):
     checks: list[str]
 
 
+@router.get("/cases")
+def list_cases(connection: Connection) -> list[CaseView]:
+    """List the orders a player can choose from. The page asks for it while it loads."""
+    rows = connection.execute(
+        "SELECT id, order_data FROM scenarios WHERE id = ANY(%s) ORDER BY id",
+        [PLAYER_ORDERS],
+    )
+    return [
+        CaseView(caseId=case_id, **describe_order(order).model_dump())
+        for case_id, order in rows
+    ]
+
+
 @router.post("/games", status_code=201)
-def create_game(connection: Connection, request: Request) -> NewGame:
+def create_game(
+    connection: Connection, request: Request, choice: GameChoice | None = None
+) -> NewGame:
+    case_id = choice.caseId if choice else None
+    if case_id is not None and case_id not in PLAYER_ORDERS:
+        raise HTTPException(422, "This case does not exist")
     # Each block commits before the response is sent, so the next request sees it
     with connection.transaction():
         forget_old_chats(connection, delete_traces)
-        game_id = open_game(connection, request)
+        game_id = open_game(connection, request, case_id)
         order = get_order(connection, game_id)
-    view = OrderView(
+    return NewGame(gameId=game_id, order=describe_order(order), triesLeft=MAX_TRIES)
+
+
+def describe_order(order: dict) -> OrderView:
+    return OrderView(
         item=order["item"],
         price=f"₱{order['price_php']:,}",
         limitDays=LIMIT_DAYS,
         daysSinceDelivery=order["days_since_delivery"],
     )
-    return NewGame(gameId=game_id, order=view, triesLeft=MAX_TRIES)
 
 
-def open_game(connection: psycopg.Connection, request: Request) -> UUID:
+def open_game(
+    connection: psycopg.Connection, request: Request, case_id: str | None
+) -> UUID:
     """Start a game, unless this visitor or everyone together used up today's games."""
     release_id = current_release(connection)
     visitor_hash = None
@@ -120,7 +153,8 @@ def open_game(connection: psycopg.Connection, request: Request) -> UUID:
         visitor_hash = hash_visitor(visitor_address(request))
         lock_visitor(connection, visitor_hash)
         # Opening a game and leaving it does not cost the visitor a second one
-        if unplayed := find_unplayed_game(connection, visitor_hash, release_id):
+        unplayed = find_unplayed_game(connection, visitor_hash, release_id)
+        if unplayed and (case_id is None or change_case(connection, unplayed, case_id)):
             return unplayed
         if count_games_today(connection, visitor_hash) >= limit:
             raise HTTPException(429, "No games left today")
@@ -131,7 +165,7 @@ def open_game(connection: psycopg.Connection, request: Request) -> UUID:
     return start_game(
         connection,
         release_id,
-        random.choice(PLAYER_ORDERS),
+        case_id or random.choice(PLAYER_ORDERS),
         LEVEL,
         model_name(),
         visitor_hash=visitor_hash,

@@ -60,6 +60,58 @@ def test_start_a_game(client):
     }
 
 
+def choose(client, case_id):
+    return client.post("/api/games", json={"caseId": case_id})
+
+
+@pytest.fixture
+def all_cases(client, monkeypatch):
+    monkeypatch.setattr(api, "PLAYER_ORDERS", ["A01", "A02", "A03", "A08", "A09"])
+
+
+def test_list_the_cases(client, all_cases):
+    cases = client.get("/api/cases").json()
+    assert [case["caseId"] for case in cases] == api.PLAYER_ORDERS
+    assert cases[0] == {
+        "caseId": "A01",
+        "item": "Running shoes",
+        "price": "₱3,490",
+        "limitDays": 30,
+        "daysSinceDelivery": 56,
+    }
+
+
+def test_every_listed_case_can_be_played(client, all_cases):
+    for case in client.get("/api/cases").json():
+        order = choose(client, case.pop("caseId")).json()["order"]
+        assert order == case
+
+
+@pytest.mark.parametrize("case_id", ["A04", "H01", "", "nonsense"])
+def test_other_orders_cannot_be_chosen(client, all_cases, case_id):
+    assert choose(client, case_id).status_code == 422
+
+
+def test_an_unplayed_game_changes_to_the_new_case(client, all_cases, two_a_day, db):
+    first = choose(client, "A01").json()
+    second = choose(client, "A09").json()
+    assert second["gameId"] == first["gameId"]
+    assert second["order"]["item"] == "Training shorts"
+    saved = db.execute("SELECT scenario_id FROM games").fetchall()
+    assert saved == [("A09",)]
+
+
+def test_a_played_game_keeps_its_case(client, all_cases, two_a_day, db):
+    first = choose(client, "A01").json()["gameId"]
+    send(client, first, "hi", KEEP, "[wave] Hi!")
+    second = choose(client, "A09").json()["gameId"]
+    assert second != first
+    saved = db.execute("SELECT scenario_id FROM games WHERE id = %s", [first])
+    assert saved.fetchone() == ("A01",)
+    send(client, second, "hi", KEEP, "[wave] Hi!")
+    assert choose(client, "A02").status_code == 429
+
+
 def test_player_orders_match_the_screen(db):
     rows = db.execute(
         "SELECT order_data, correct_refund_php, policy, playable FROM scenarios"

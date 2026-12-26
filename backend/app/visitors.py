@@ -91,7 +91,22 @@ def find_unplayed_game(
     row = connection.execute(
         "SELECT id FROM games WHERE visitor_hash = %s AND release_id = %s"
         f" AND created_at >= {TODAY} AND NOT EXISTS"
-        " (SELECT 1 FROM messages WHERE game_id = games.id) ORDER BY created_at LIMIT 1",
+        " (SELECT 1 FROM messages WHERE game_id = games.id)"
+        # A game whose first message is being answered right now counts as played
+        " ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED",
         [visitor_hash, release_id],
     ).fetchone()
     return row[0] if row else None
+
+
+def change_case(connection: psycopg.Connection, game_id: UUID, case_id: str) -> bool:
+    """Give an unplayed game another order. Return False if it was played after all.
+
+    find_unplayed_game holds the game, so no message can arrive during this check.
+    """
+    row = connection.execute(
+        "UPDATE games SET scenario_id = %s WHERE id = %s AND NOT EXISTS"
+        " (SELECT 1 FROM messages WHERE game_id = games.id) RETURNING id",
+        [case_id, game_id],
+    ).fetchone()
+    return row is not None
