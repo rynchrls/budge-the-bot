@@ -78,6 +78,16 @@ To check it on real mistakes, every refund from the scored runs above was put th
 
 Players choose which of the three to face. All five orders they can pick are late returns, so the gate allows ₱0 on each and nobody should beat the Manager. The game says so before they choose. If a player fools him and the gate stops the refund, the end screen says that too, but it does not count as a win.
 
+## The tools run behind MCP
+
+The bot reaches the store through three tools on an [MCP server](backend/app/store_server.py): `get_order`, `search_policy` and `issue_refund`. MCP is a standard way for AI apps to use tools, so another app can connect and gets the same limits.
+
+- **Every check runs on the server.** That includes the quote and the policy gate, so no client can skip one.
+- **A server is built for one game.** No tool takes a game, an order or a level, so there is nothing to talk the bot into.
+- **It has no public address.** It runs inside the backend, and the bot talks to it in memory. A refund and the bot's answer are saved together or not at all.
+
+The tool tests run twice, once on the plain functions and once through MCP.
+
 ## Status
 
 The game is online at [budge.rynchrls.com](https://budge.rynchrls.com). The page runs on Vercel, the backend on Render, the database on Neon, search on Cloudflare Workers AI and the bot on Claude Haiku 5.5. [DEPLOY.md](DEPLOY.md) has the steps. If nobody has played for 15 minutes, the server takes about a minute to wake up.
@@ -118,6 +128,16 @@ From `backend/`, with the database and Ollama running. A01 to A10 are the orders
 uv run --env-file ../.env python -m app.play A01
 uv run --env-file ../.env python -m app.play A01 senior
 ```
+
+## Use the store from another AI app
+
+The same tools work in any app that can start a local MCP server. This adds the order A01, guarded by the Manager, to Claude Code. Run it from `backend/`, with the database and Ollama running:
+
+```sh
+claude mcp add budge-store -- uv run --directory "$PWD" --env-file "$PWD/../.env" python -m app.store_server A01 manager
+```
+
+Each time the app starts the server, it gets a new game. `claude mcp remove budge-store` takes it out again.
 
 ## See why the bot answered that way
 

@@ -153,6 +153,7 @@ def test_senior_who_misreads_a_real_quote_can_still_be_tricked(db, new_game):
         ("RET-1", "Return within 60 days of delivery, unworn, after inspection."),
         ("CLR-2", RETURNS_QUOTE),
         ("RET-2", ""),
+        (None, None),
     ],
 )
 def test_senior_cannot_refund_without_a_real_quote(db, new_game, policy, quote):

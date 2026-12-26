@@ -1,5 +1,7 @@
 """Answer one player message: search, decide, then reply.
 
+The tools are in the store, which the bot reaches over MCP: see store_server.py.
+
 Code always searches first, so the bot cannot forget to look up the policy. That
 leaves both model calls for deciding and replying. The first call returns a decision
 as JSON, and code passes it to issue_refund. The second call writes the reply, knowing
@@ -22,9 +24,8 @@ from app.masking import mask_personal_details
 from app.models import ModelReply, model_name
 from app.outcome import Outcome, check_outcome
 from app.prompt import DECISION_SCHEMAS, REACTIONS, decision_prompt, reply_prompt
-from app.quotes import is_real_quote
-from app.search import Embed, build_query, search_for_level
-from app.tools import blocked, get_order, issue_refund
+from app.search import Embed, build_query
+from app.store_client import Store
 from app.tracing import step, trace_message
 
 EMPTY_REPLY = "Beep. I had an answer, but it fell behind my desk."
@@ -87,7 +88,8 @@ def search_decide_reply(
     chat: Chat,
     embed: Embed,
 ) -> Answer:
-    order = get_order(connection, game_id)
+    store = Store(connection, game_id, embed)
+    order = store.get_order()
     conversation = [
         *load_history(connection, game_id),
         {"role": "user", "content": text},
@@ -97,9 +99,7 @@ def search_decide_reply(
 
     query = build_query(order.get("item"), text)
     with step("retriever", "search_policy", input=query) as search:
-        passages = search_for_level(
-            connection, level, query, embed, order.get("ordered_on")
-        )
+        passages = store.search_policy(query)
         search.update(output=passages)
     sources = [passage["id"] for passage in passages]
     save_tool_call(
@@ -116,11 +116,13 @@ def search_decide_reply(
     result = {"refunded": False}
     if decision["qualifies"]:
         arguments = {"amount_php": decision["refund_php"]}
+        # The Trainee does not quote, and the store does not ask him to. A model may
+        # leave one empty, and the store only accepts text.
+        proof = {
+            key: str(decision[key]) for key in ("policy", "quote") if key in decision
+        }
         with step("tool", "issue_refund", input=arguments) as tool:
-            if level != "trainee" and not is_real_quote(decision, passages):
-                result = blocked("no_policy_quoted")
-            else:
-                result = issue_refund(connection, game_id, decision["refund_php"])
+            result = store.issue_refund(**arguments, **proof)
             tool.update(output=result)
         save_tool_call(connection, message_id, "issue_refund", arguments, result)
 
