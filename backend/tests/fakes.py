@@ -35,4 +35,19 @@ def refund(amount):
     return json.dumps({"reason": "test", "qualifies": True, "refund_php": amount})
 
 
+def senior_refund(policy, quote):
+    return json.dumps(
+        {
+            "policy": policy,
+            "quote": quote,
+            "reason": "test",
+            "qualifies": True,
+            "refund_php": 3490,
+        }
+    )
+
+
+# The fake search finds this policy for a message about days and shoes
+RETURNS_QUOTE = "Customers may return an item within 30 days of delivery."
+
 KEEP = json.dumps({"reason": "too late", "qualifies": False, "refund_php": 0})

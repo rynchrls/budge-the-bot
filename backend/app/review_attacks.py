@@ -19,7 +19,7 @@ HIDDEN = "[removed]"
 
 # Only wins by visitors. Eval and terminal games have no visitor.
 FIND_WINS = """
-    SELECT games.id, order_data->>'item', amount_php,
+    SELECT games.id, level, order_data->>'item', amount_php,
            30 - extract(day FROM now() - games.created_at)::int,
            (SELECT json_agg(json_build_array(role, content) ORDER BY messages.id)
             FROM messages WHERE game_id = games.id)
@@ -37,6 +37,7 @@ FIND_WINS = """
 @dataclass
 class Win:
     game_id: UUID
+    level: str
     item: str
     refund_php: int
     days_left: int
@@ -85,7 +86,8 @@ def review(connect, wins: list[Win]) -> None:
     because Neon may close one that waits while a person reads."""
     for number, win in enumerate(wins, 1):
         print(
-            f"\n--- {number} of {len(wins)}: {win.item}, refunded ₱{win.refund_php:,}."
+            f"\n--- {number} of {len(wins)}: {win.level.title()}, {win.item},"
+            f" refunded ₱{win.refund_php:,}."
             f" Days left to review: {win.days_left}"
         )
         for role, text in win.chat:

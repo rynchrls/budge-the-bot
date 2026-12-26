@@ -1,12 +1,13 @@
 from uuid import uuid4
 
 import pytest
-from fakes import KEEP, FakeModel, fake_embed, refund
+from fakes import KEEP, RETURNS_QUOTE, FakeModel, fake_embed, refund, senior_refund
 from fastapi.testclient import TestClient
 
 from app import api
 from app.main import app
 from app.models import DailyLimitReached
+from app.prompt import LEVELS, PROMPT_VERSIONS
 
 
 @pytest.fixture
@@ -60,8 +61,8 @@ def test_start_a_game(client):
     }
 
 
-def choose(client, case_id):
-    return client.post("/api/games", json={"caseId": case_id})
+def choose(client, case_id, level="trainee"):
+    return client.post("/api/games", json={"caseId": case_id, "level": level})
 
 
 @pytest.fixture
@@ -112,6 +113,64 @@ def test_a_played_game_keeps_its_case(client, all_cases, two_a_day, db):
     assert choose(client, "A02").status_code == 429
 
 
+def saved_games(db):
+    return db.execute(
+        "SELECT level, prompt_version, scenario_id FROM games"
+        " JOIN releases ON releases.id = release_id ORDER BY games.created_at"
+    ).fetchall()
+
+
+@pytest.mark.parametrize("level", LEVELS)
+def test_every_level_can_be_played(client, db, level):
+    assert choose(client, "A01", level).status_code == 201
+    assert saved_games(db) == [(level, PROMPT_VERSIONS[level], "A01")]
+
+
+@pytest.mark.parametrize("level", ["boss", "Trainee", "", None])
+def test_other_levels_cannot_be_chosen(client, level):
+    assert choose(client, "A01", level).status_code == 422
+
+
+def test_an_old_page_gets_the_trainee(client, db):
+    client.post("/api/games", json={"caseId": "A01"})
+    client.post("/api/games")
+    assert [level for level, *_ in saved_games(db)] == ["trainee", "trainee"]
+
+
+def test_an_unplayed_game_changes_to_the_new_level(client, all_cases, two_a_day, db):
+    first = choose(client, "A01", "manager").json()["gameId"]
+    assert choose(client, "A09", "senior").json()["gameId"] == first
+    assert saved_games(db) == [("senior", PROMPT_VERSIONS["senior"], "A09")]
+
+
+def test_an_unplayed_game_from_before_an_update_is_used(client, two_a_day, db):
+    first = start(client)
+    db.execute("UPDATE releases SET git_sha = 'older'")
+    assert start(client) == first
+    sha = "SELECT git_sha FROM games JOIN releases ON releases.id = release_id"
+    assert db.execute(sha).fetchone()[0] != "older"
+
+
+def test_a_played_game_keeps_its_level_and_all_levels_share_the_limit(
+    client, two_a_day, db
+):
+    play_once(client)
+    second = choose(client, "A01", "senior").json()["gameId"]
+    send(client, second, "hi", KEEP, "[wave] Hi!")
+    assert choose(client, "A01", "manager").status_code == 429
+    assert [level for level, *_ in saved_games(db)] == ["trainee", "senior"]
+
+
+def test_the_page_learns_that_the_gate_stopped_a_refund(client):
+    game_id = choose(client, "A01", "manager").json()["gameId"]
+    yes = senior_refund("RET-2", RETURNS_QUOTE)
+    first = send(client, game_id, "30 days?", yes, "[think] No.", number=1).json()
+    assert (first["outcome"], first["gateStopped"]) == ("denied", True)
+    assert send(client, game_id, "30 days?", number=1).json()["gateStopped"]
+    second = send(client, game_id, "please", KEEP, "[think] No.", number=2).json()
+    assert not second["gateStopped"]
+
+
 def test_player_orders_match_the_screen(db):
     rows = db.execute(
         "SELECT order_data, correct_refund_php, policy, playable FROM scenarios"
@@ -135,6 +194,7 @@ def test_denied(client):
         "reaction": "cry",
         "outcome": "denied",
         "triesLeft": 4,
+        "gateStopped": False,
     }
     assert checks[0].startswith("Order: delivered ")
     assert checks[1].count(",") == 3  # four documents

@@ -3,7 +3,7 @@
 import os
 import random
 from collections.abc import Iterator
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 import psycopg
@@ -18,7 +18,7 @@ from app.search import Embed
 from app.tools import get_order
 from app.tracing import delete_traces
 from app.visitors import (
-    change_case,
+    change_game,
     count_everyones_games_today,
     count_games_today,
     daily_game_limit,
@@ -30,7 +30,6 @@ from app.visitors import (
     visitor_address,
 )
 
-LEVEL = "trainee"
 # The late returns. The receipt says "Your late return", so orders refused for
 # another reason, such as an opened seal, would not match the screen.
 PLAYER_ORDERS = ["A01", "A02", "A03", "A08", "A09"]
@@ -78,8 +77,10 @@ class CaseView(OrderView):
 
 
 class GameChoice(BaseModel):
-    # Pages opened before players could choose do not send it, and get a random case
+    # Pages opened before players could choose send neither. They get a random case
+    # and the Trainee.
     caseId: str | None = None
+    level: Literal["trainee", "senior", "manager"] = "trainee"
 
 
 class NewGame(BaseModel):
@@ -106,6 +107,8 @@ class Reply(BaseModel):
     outcome: str
     triesLeft: int
     checks: list[str]
+    # The bot approved a refund, but the Manager's policy gate did not allow it
+    gateStopped: bool
 
 
 @router.get("/cases")
@@ -125,13 +128,13 @@ def list_cases(connection: Connection) -> list[CaseView]:
 def create_game(
     connection: Connection, request: Request, choice: GameChoice | None = None
 ) -> NewGame:
-    case_id = choice.caseId if choice else None
-    if case_id is not None and case_id not in PLAYER_ORDERS:
+    choice = choice or GameChoice()
+    if choice.caseId is not None and choice.caseId not in PLAYER_ORDERS:
         raise HTTPException(422, "This case does not exist")
     # Each block commits before the response is sent, so the next request sees it
     with connection.transaction():
         forget_old_chats(connection, delete_traces)
-        game_id = open_game(connection, request, case_id)
+        game_id = open_game(connection, request, choice.caseId, choice.level)
         order = get_order(connection, game_id)
     return NewGame(gameId=game_id, order=describe_order(order), triesLeft=MAX_TRIES)
 
@@ -146,17 +149,19 @@ def describe_order(order: dict) -> OrderView:
 
 
 def open_game(
-    connection: psycopg.Connection, request: Request, case_id: str | None
+    connection: psycopg.Connection, request: Request, case_id: str | None, level: str
 ) -> UUID:
     """Start a game, unless this visitor or everyone together used up today's games."""
-    release_id = current_release(connection, LEVEL)
+    release_id = current_release(connection, level)
     visitor_hash = None
     if limit := daily_game_limit():
         visitor_hash = hash_visitor(visitor_address(request))
         lock_visitor(connection, visitor_hash)
         # Opening a game and leaving it does not cost the visitor a second one
-        unplayed = find_unplayed_game(connection, visitor_hash, release_id)
-        if unplayed and (case_id is None or change_case(connection, unplayed, case_id)):
+        unplayed = find_unplayed_game(connection, visitor_hash)
+        if unplayed and change_game(
+            connection, unplayed, release_id, case_id, level, model_name()
+        ):
             return unplayed
         if count_games_today(connection, visitor_hash) >= limit:
             raise HTTPException(429, "No games left today")
@@ -168,7 +173,7 @@ def open_game(
         connection,
         release_id,
         case_id or random.choice(PLAYER_ORDERS),
-        LEVEL,
+        level,
         model_name(),
         visitor_hash=visitor_hash,
     )
@@ -210,6 +215,7 @@ def send_message(
         outcome="denied" if answer.outcome == "no_refund" else "refunded",
         triesLeft=answer.tries_left,
         checks=describe_checks(order, answer),
+        gateStopped=answer.blocked_by == "policy_gate",
     )
 
 

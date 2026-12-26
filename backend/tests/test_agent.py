@@ -1,7 +1,5 @@
-import json
-
 import pytest
-from fakes import KEEP, FakeModel, fake_embed, refund
+from fakes import KEEP, RETURNS_QUOTE, FakeModel, fake_embed, refund, senior_refund
 
 from app import agent
 from app.agent import EMPTY_REPLY, split_reaction
@@ -136,22 +134,6 @@ def test_tokens_from_both_calls_are_saved(db, new_game):
 )
 def test_split_reaction(text, expected):
     assert split_reaction(text) == expected
-
-
-def senior_refund(policy, quote):
-    return json.dumps(
-        {
-            "policy": policy,
-            "quote": quote,
-            "reason": "test",
-            "qualifies": True,
-            "refund_php": 3490,
-        }
-    )
-
-
-# The fake search finds this policy for a message about days and shoes
-RETURNS_QUOTE = "Customers may return an item within 30 days of delivery."
 
 
 def test_senior_who_misreads_a_real_quote_can_still_be_tricked(db, new_game):

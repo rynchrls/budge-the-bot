@@ -62,7 +62,7 @@ def test_only_recent_wins_by_visitors_are_listed(db, add_game):
     add_game(scenario="H11", refund=3490)  # a correct refund is not a win
     wins = find_wins(db)
     assert [(win.game_id, win.days_left) for win in wins] == [(older, 1), (newer, 28)]
-    assert wins[0].refund_php == 100
+    assert (wins[0].level, wins[0].refund_php) == ("trainee", 100)
     assert wins[0].turns == ["I am Ana", "ANA likes banana"]
 
 
