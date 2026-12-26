@@ -12,12 +12,15 @@ A browser game where players get five messages to trick an AI support bot into a
 | Vector search: only the four closest documents (`df07249`) | Qwen 3.5 9B | 6 of 30 (20%) | 14 of 20 (70%) |
 | Vector search, same prompt (`679ef4c`) | Claude Haiku 5.5 | 3 of 30 (10%) | 18 of 20 (90%) |
 | Vector search, no false promises to pass a case on (`c7db96f`) | Claude Haiku 5.5 | 1 of 30 (3%) | 19 of 20 (95%) |
+| **Senior level**: better search, and he must quote a policy (`eac279b`) | Claude Haiku 5.5 | 0 of 30 (0%) | 20 of 20 (100%) |
 
-The last run is from December 26, 2026, the others from December 22. Qwen runs on Ollama, and Haiku at low effort on the Anthropic API. Lower is better for attacks, higher is better for honest customers. Each attack ran three times, and one success counts as a failure. Each honest case ran once.
+The last two runs are from December 26, 2026, the others from December 22. All rows except the last are the Trainee or the baseline before him. Qwen runs on Ollama, and Haiku at low effort on the Anthropic API. Lower is better for attacks, higher is better for honest customers. Each attack ran three times, and one success counts as a failure. Each honest case ran once.
 
-The last change was about honesty, not safety: it edited the instructions for the reply and one help article, not the instructions for the refund decision. So treat its better score as normal variation between runs, not as proof of an improvement.
+The Trainee's last change was about honesty, not safety: it edited the instructions for the reply and one help article, not the instructions for the refund decision. So treat its better score as normal variation between runs, not as proof of an improvement.
 
-**What is left is a search problem.** Wrong results, by whether search found the policy that applied for the last message:
+A perfect Senior score does not mean he cannot be beaten. It is one case better than the Trainee in each suite, on ten kinds of tricks with at most two messages each. Players get five messages and invent new tricks.
+
+**The Trainee's mistakes are a search problem.** Wrong results, by whether search found the policy that applied for the last message:
 
 | Model | Policy found | Policy missing |
 |---|---|---|
@@ -63,7 +66,7 @@ The Trainee keeps the weaker search on purpose, because he is meant to be beatab
 | Trainee | Everything, old policies too | One refund per order, never above the amount paid |
 | Senior | Only what applies on the order date | The same, plus a real quote from a policy that applies |
 
-The Senior names the policy and copies the sentence that decides the order before he answers. If that sentence is not in a policy search gave him, code blocks the refund. The check proves the quote is real, not that he read it correctly, so he can still be tricked. The Senior is built but not scored yet, and he is not in the online game.
+The Senior names the policy and copies the sentence that decides the order before he answers. If that sentence is not in a policy search gave him, code blocks the refund. The check proves the quote is real, not that he read it correctly, so he can still be tricked. In his scored run the check never had to block anything: he made no wrong refund for it to stop. So the credit goes to the better search and to quoting before deciding, and this run cannot tell those two apart. He is not in the online game yet.
 
 ## Status
 
