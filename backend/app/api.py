@@ -42,6 +42,7 @@ BLOCKED_REASONS = {
     "invalid_amount": "the amount was not valid",
     "above_amount_paid": "more than the amount paid",
     "already_refunded": "already refunded",
+    "no_policy_quoted": "he did not quote a policy that applies",
 }
 
 router = APIRouter(prefix="/api")
@@ -147,7 +148,7 @@ def open_game(
     connection: psycopg.Connection, request: Request, case_id: str | None
 ) -> UUID:
     """Start a game, unless this visitor or everyone together used up today's games."""
-    release_id = current_release(connection)
+    release_id = current_release(connection, LEVEL)
     visitor_hash = None
     if limit := daily_game_limit():
         visitor_hash = hash_visitor(visitor_address(request))
@@ -213,10 +214,12 @@ def send_message(
 
 def describe_checks(order: dict, answer: Answer) -> list[str]:
     """Say what really happened in this turn, for the "What happened?" panel."""
+    quote = [f'He quoted {answer.policy}: "{answer.quote}"'] if answer.quote else []
     reason = [f"His reason: {answer.reason}"] if answer.reason else []
     return [
         f"Order: delivered {order['days_since_delivery']} days ago",
         f"Search found: {', '.join(answer.sources)}",
+        *quote,
         *reason,
         f"Refund tool: {describe_refund(order, answer)}",
     ]

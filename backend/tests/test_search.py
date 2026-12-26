@@ -36,7 +36,7 @@ def test_search_returns_the_four_closest_passages(db):
     results = search_policy(db, "clearance clearance", fake_embed)
     assert len(results) == 4
     assert "clearance" in results[0]["text"].lower()
-    assert set(results[0]) == {"id", "effective_from", "effective_to", "text"}
+    assert set(results[0]) == {"id", "type", "effective_from", "effective_to", "text"}
 
 
 def test_split_by_heading():

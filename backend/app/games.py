@@ -7,7 +7,7 @@ from uuid import UUID
 
 import psycopg
 
-from app.prompt import PROMPT_VERSION
+from app.prompt import PROMPT_VERSIONS
 
 MAX_TRIES = 5
 OLD = "visitor_hash IS NOT NULL AND created_at < now() - interval '30 days'"
@@ -68,9 +68,9 @@ def forget_old_chats(
         )
 
 
-def current_release(connection: psycopg.Connection) -> int:
-    """Return the release for this commit and prompt, and add it if it is new."""
-    version = [current_git_sha(), PROMPT_VERSION]
+def current_release(connection: psycopg.Connection, level: str) -> int:
+    """Return the release for this commit and level, and add it if it is new."""
+    version = [current_git_sha(), PROMPT_VERSIONS[level]]
     release_id = find_release(connection, version)
     if release_id is None:
         # The first players after an update may arrive together. They take turns

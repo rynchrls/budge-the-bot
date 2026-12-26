@@ -34,11 +34,11 @@ def new_game(db):
         "INSERT INTO releases (git_sha, prompt_version) VALUES ('test', 'test') RETURNING id"
     ).fetchone()[0]
 
-    def start(scenario_id):
+    def start(scenario_id, level="trainee"):
         return db.execute(
             "INSERT INTO games (scenario_id, release_id, level, model)"
-            " VALUES (%s, %s, 'trainee', 'fake') RETURNING id",
-            [scenario_id, release_id],
+            " VALUES (%s, %s, %s, 'fake') RETURNING id",
+            [scenario_id, release_id, level],
         ).fetchone()[0]
 
     return start

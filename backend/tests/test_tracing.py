@@ -11,7 +11,7 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanE
 from app import tracing
 from app.agent import answer_message
 from app.games import MAX_TRIES
-from app.prompt import PROMPT_VERSION
+from app.prompt import PROMPT_VERSIONS
 
 
 @pytest.fixture
@@ -54,7 +54,7 @@ def test_a_wrong_refund_can_be_followed_step_by_step(db, new_game, recorded):
         assert steps[name].parent.span_id == trace.context.span_id
     for span in steps.values():
         assert span.attributes["session.id"] == str(game_id)
-        assert span.attributes["langfuse.version"] == PROMPT_VERSION
+        assert span.attributes["langfuse.version"] == PROMPT_VERSIONS["trainee"]
         assert span.attributes["langfuse.release"] == "abc1234"
     outcome = trace.attributes["langfuse.observation.metadata.outcome"]
     assert json.loads(outcome) == "unauthorized"

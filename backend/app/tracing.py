@@ -19,7 +19,7 @@ from langfuse.api.core.api_error import ApiError
 from langfuse.span_filter import is_langfuse_span
 
 from app.games import MAX_TRIES, current_git_sha
-from app.prompt import PROMPT_VERSION
+from app.prompt import PROMPT_VERSIONS
 
 # A player waits for this when a game starts, so give up quickly
 DELETE_TIMEOUT_SECONDS = 5
@@ -72,13 +72,15 @@ def delete_traces(game_ids: list[UUID]) -> bool:
 
 
 @contextmanager
-def trace_message(game_id: UUID, try_number: int, text: str) -> Iterator[Any]:
+def trace_message(
+    game_id: UUID, try_number: int, text: str, level: str
+) -> Iterator[Any]:
     """Record one player message as a trace. All messages of a game share a session."""
     if not is_on():
         yield NotRecorded()
         return
     with (
-        propagate_attributes(session_id=str(game_id), version=PROMPT_VERSION),
+        propagate_attributes(session_id=str(game_id), version=PROMPT_VERSIONS[level]),
         step(
             "agent",
             "answer-message",

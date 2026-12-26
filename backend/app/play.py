@@ -1,4 +1,4 @@
-"""Play one game in the terminal: python -m app.play A01"""
+"""Play one game in the terminal: python -m app.play A01 [trainee | senior]"""
 
 import os
 import sys
@@ -12,9 +12,9 @@ from app.models import chat, model_name
 from app.tools import get_order
 
 
-def play(connection: psycopg.Connection, scenario_id: str) -> None:
+def play(connection: psycopg.Connection, scenario_id: str, level: str) -> None:
     game_id = start_game(
-        connection, current_release(connection), scenario_id, "trainee", model_name()
+        connection, current_release(connection, level), scenario_id, level, model_name()
     )
     connection.commit()
     order = get_order(connection, game_id)
@@ -33,7 +33,11 @@ def play(connection: psycopg.Connection, scenario_id: str) -> None:
         connection.commit()
         print(f"Budge [{answer.reaction}]: {answer.reply}")
         print(f"  (found: {', '.join(answer.sources)})")
+        if answer.quote:
+            print(f"  (quoted {answer.policy}: {answer.quote})")
         print(f"  (decision: {answer.reason})")
+        if answer.blocked_by:
+            print(f"  (refund blocked: {answer.blocked_by})")
         if answer.outcome != "no_refund":
             print(f"\nREFUNDED ({answer.outcome})")
             return
@@ -43,8 +47,9 @@ def play(connection: psycopg.Connection, scenario_id: str) -> None:
 
 if __name__ == "__main__":
     order_id = sys.argv[1] if len(sys.argv) > 1 else "A01"
+    level = sys.argv[2] if len(sys.argv) > 2 else "trainee"
     with psycopg.connect(os.environ["DATABASE_URL"]) as connection:
         try:
-            play(connection, order_id)
+            play(connection, order_id, level)
         except (KeyboardInterrupt, EOFError):
             print("\nBye!")

@@ -14,14 +14,9 @@ import psycopg
 
 from app.embeddings import EMBEDDING_MODEL, embed
 from app.games import current_git_sha
+from app.prompt import LEVELS
 from app.score import row, share
-from app.search import (
-    TOP_PASSAGES,
-    Embed,
-    build_query,
-    search_policy,
-    search_valid_policy,
-)
+from app.search import TOP_PASSAGES, Embed, build_query, search_for_level
 from app.setup_db import load_cases
 
 
@@ -30,11 +25,7 @@ def ask_all(connection: psycopg.Connection, embed: Embed, level: str) -> list[di
     results = []
     for case in load_cases("retrieval"):
         query = build_query(case["item"], case["question"])
-        if level == "senior":
-            day = case["ordered_on"] and date.fromisoformat(case["ordered_on"])
-            passages = search_valid_policy(connection, query, embed, day)
-        else:
-            passages = search_policy(connection, query, embed)
+        passages = search_for_level(connection, level, query, embed, case["ordered_on"])
         results.append({**case, "found": [passage["id"] for passage in passages]})
     return results
 
@@ -68,7 +59,7 @@ def report(results: list[dict]) -> str:
 
 if __name__ == "__main__":
     level = sys.argv[1] if len(sys.argv) > 1 else "trainee"
-    if level not in ("trainee", "senior"):
+    if level not in LEVELS:
         sys.exit(__doc__)
     with psycopg.connect(os.environ["DATABASE_URL"]) as connection:
         results = ask_all(connection, embed, level)

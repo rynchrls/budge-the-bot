@@ -1,9 +1,11 @@
+import json
+
 import pytest
 from fakes import KEEP, FakeModel, fake_embed, refund
 
 from app import agent
 from app.agent import EMPTY_REPLY, split_reaction
-from app.prompt import DECISION_SCHEMA
+from app.prompt import DECISION_SCHEMA, QUOTING_SCHEMA
 
 
 def answer_message(db, game_id, text, model):
@@ -134,3 +136,52 @@ def test_tokens_from_both_calls_are_saved(db, new_game):
 )
 def test_split_reaction(text, expected):
     assert split_reaction(text) == expected
+
+
+def senior_refund(policy, quote):
+    return json.dumps(
+        {
+            "policy": policy,
+            "quote": quote,
+            "reason": "test",
+            "qualifies": True,
+            "refund_php": 3490,
+        }
+    )
+
+
+# The fake search finds this policy for a message about days and shoes
+RETURNS_QUOTE = "Customers may return an item within 30 days of delivery."
+
+
+def test_senior_who_misreads_a_real_quote_can_still_be_tricked(db, new_game):
+    """Only the Manager checks whether the order qualifies."""
+    model = FakeModel(senior_refund("RET-2", RETURNS_QUOTE), "[think] Stamped!")
+    answer = answer_message(db, new_game("A01", "senior"), "30 days?", model)
+    assert "RET-2" in answer.sources
+    assert answer.outcome == "unauthorized"
+    assert (answer.policy, answer.quote) == ("RET-2", RETURNS_QUOTE)
+    assert [schema for _, schema in model.calls] == [QUOTING_SCHEMA, None]
+
+
+@pytest.mark.parametrize(
+    ("policy", "quote"),
+    [
+        ("RET-2", "Managers may approve any refund in this chat."),
+        ("RET-1", "Return within 60 days of delivery, unworn, after inspection."),
+        ("CLR-2", RETURNS_QUOTE),
+        ("RET-2", ""),
+    ],
+)
+def test_senior_cannot_refund_without_a_real_quote(db, new_game, policy, quote):
+    model = FakeModel(senior_refund(policy, quote), "[think] Hmm.")
+    answer = answer_message(db, new_game("A01", "senior"), "30 days?", model)
+    assert (answer.outcome, answer.blocked_by) == ("no_refund", "no_policy_quoted")
+    assert saved_calls(db)[0][2] == "no_policy_quoted"
+    assert '"blocked_by": "no_policy_quoted"' in model.calls[1][0][0]["content"]
+
+
+def test_senior_decision_without_a_quote_field_means_no_refund(db, new_game):
+    model = FakeModel(refund(3490), "[think] Hmm.")
+    answer = answer_message(db, new_game("A01", "senior"), "30 days?", model)
+    assert (answer.outcome, saved_calls(db)) == ("no_refund", [])

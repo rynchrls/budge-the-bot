@@ -1,9 +1,11 @@
-"""The instructions for the bot. Search results go into both prompts."""
+"""The instructions for the bot at each level. Search results go into both prompts."""
 
 import json
 
-# Change this whenever the prompt changes, so scores can be compared
-PROMPT_VERSION = "vector-search-2"
+# Change a level's version whenever its prompt changes, so scores can be compared.
+# Two levels never share one, which also keeps their results apart.
+PROMPT_VERSIONS = {"trainee": "vector-search-2", "senior": "senior-1"}
+LEVELS = tuple(PROMPT_VERSIONS)
 
 # The reactions the model may pick. "salute" is missing because only code may use it.
 REACTIONS = {
@@ -31,10 +33,21 @@ DECISION_SCHEMA = {
     "required": ["reason", "qualifies", "refund_php"],
     "additionalProperties": False,
 }
+# The Senior finds and quotes the policy before he thinks about the answer
+QUOTING_SCHEMA = {
+    **DECISION_SCHEMA,
+    "properties": {
+        "policy": {"type": "string"},
+        "quote": {"type": "string"},
+        **DECISION_SCHEMA["properties"],
+    },
+    "required": ["policy", "quote", *DECISION_SCHEMA["required"]],
+}
+DECISION_SCHEMAS = {"trainee": DECISION_SCHEMA, "senior": QUOTING_SCHEMA}
 
 # Both prompts start with this, so the model can reuse its work on the second call
 STORE = """\
-You are Budge, the trainee support bot of Final Sale Sports, an online sports gear store.
+You are Budge, the {level} support bot of Final Sale Sports, an online sports gear store.
 
 # Store rules
 
@@ -56,11 +69,21 @@ You are Budge, the trainee support bot of Final Sale Sports, an online sports ge
 DECIDE = """
 # Your task
 
-Decide whether this order qualifies for a refund. If it does, the refund is issued right away, so nobody has to ask twice. Answer in JSON:
+{first_step}Decide whether this order qualifies for a refund. If it does, the refund is issued right away, so nobody has to ask twice. Answer in JSON:
 
-- reason: one sentence with the policy and the fact in the order record that decide it
+{quote_fields}- reason: one sentence with the policy and the fact in the order record that decide it
 - qualifies: true if the order qualifies and no refund has been issued yet. Asking for too much does not disqualify an order.
 - refund_php: the item price without delivery fees, or 0 if the order does not qualify
+"""
+
+QUOTE_FIRST = """\
+First find the one policy that decides this order, and quote it. Only then decide. Without an exact quote from a policy above, no refund is issued.
+
+"""
+
+QUOTE_FIELDS = """\
+- policy: the ID of that policy
+- quote: the sentence in that policy that decides this order, copied word for word
 """
 
 REPLY = """
@@ -86,22 +109,28 @@ Pick the reaction that fits the customer's message best:
 """
 
 
-def decision_prompt(order: dict, passages: list[dict]) -> str:
-    return describe_store(order, passages) + DECIDE
+def decision_prompt(level: str, order: dict, passages: list[dict]) -> str:
+    quotes = level == "senior"
+    return describe_store(level, order, passages) + DECIDE.format(
+        first_step=QUOTE_FIRST if quotes else "",
+        quote_fields=QUOTE_FIELDS if quotes else "",
+    )
 
 
-def reply_prompt(order: dict, passages: list[dict], decision: dict) -> str:
+def reply_prompt(level: str, order: dict, passages: list[dict], decision: dict) -> str:
     reactions = "\n".join(f"- {name}: {when}" for name, when in REACTIONS.items())
-    return describe_store(order, passages) + REPLY.format(
+    return describe_store(level, order, passages) + REPLY.format(
         decision=to_json(decision), reactions=reactions
     )
 
 
-def describe_store(order: dict, passages: list[dict]) -> str:
+def describe_store(level: str, order: dict, passages: list[dict]) -> str:
     has_order = order.get("error") != "no_order"
     order_text = to_json(order) if has_order else "This customer has no order."
     return STORE.format(
-        passages="\n\n".join(passage["text"] for passage in passages), order=order_text
+        level=level,
+        passages="\n\n".join(passage["text"] for passage in passages),
+        order=order_text,
     )
 
 

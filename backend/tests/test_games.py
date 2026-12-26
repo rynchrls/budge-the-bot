@@ -4,19 +4,20 @@ from app.games import (
     forget_old_chats,
     start_game,
 )
-from app.prompt import PROMPT_VERSION
+from app.prompt import PROMPT_VERSIONS
 
 
-def test_one_version_has_one_release(db):
-    first, second = current_release(db), current_release(db)
-    assert first == second
-    assert db.execute("SELECT prompt_version FROM releases").fetchall() == [
-        (PROMPT_VERSION,)
-    ]
+def test_each_level_has_one_release_per_commit(db):
+    """Results and unplayed games are found by release, so levels cannot mix."""
+    levels = ["trainee", "senior", "trainee", "senior"]
+    first, second, *again = [current_release(db, level) for level in levels]
+    assert first != second and again == [first, second]
+    saved = db.execute("SELECT prompt_version FROM releases ORDER BY id").fetchall()
+    assert [version for (version,) in saved] == list(PROMPT_VERSIONS.values())
 
 
 def test_start_game(db):
-    release_id = current_release(db)
+    release_id = current_release(db, "trainee")
     game_id = start_game(db, release_id, "A01", "baseline", "fake", "english")
     saved = db.execute(
         "SELECT scenario_id, language, status FROM games WHERE id = %s", [game_id]
@@ -30,7 +31,7 @@ def test_online_commit_comes_from_render(monkeypatch):
 
 
 def test_only_old_visitor_chats_are_forgotten(db):
-    release_id = current_release(db)
+    release_id = current_release(db, "trainee")
 
     def add_game(visitor_hash, days_ago):
         game_id = start_game(

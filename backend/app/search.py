@@ -13,6 +13,19 @@ STORE_DATE = date(2027, 1, 15)
 Embed = Callable[[list[str]], list[list[float]]]
 
 
+def search_for_level(
+    connection: psycopg.Connection,
+    level: str,
+    query: str,
+    embed: Embed,
+    ordered_on: str | None,
+) -> list[dict]:
+    if level == "trainee":
+        return search_policy(connection, query, embed)
+    day = date.fromisoformat(ordered_on) if ordered_on else None
+    return search_valid_policy(connection, query, embed, day)
+
+
 def search_policy(
     connection: psycopg.Connection, query: str, embed: Embed
 ) -> list[dict]:
@@ -60,7 +73,7 @@ def find_closest(
 ) -> list[dict]:
     """Return the closest passages. Leave out the type or the date to allow any."""
     rows = connection.execute(
-        "SELECT documents.id, effective_from, effective_to, chunks.content"
+        "SELECT documents.id, type, effective_from, effective_to, chunks.content"
         " FROM chunks JOIN documents ON documents.id = document_id"
         " WHERE (%(types)s::text[] IS NULL OR type = ANY(%(types)s))"
         # An empty date in the table means no limit on that side
@@ -81,11 +94,12 @@ def find_closest(
     return [
         {
             "id": document_id,
+            "type": type,
             "effective_from": starts and starts.isoformat(),
             "effective_to": ends and ends.isoformat(),
             "text": text,
         }
-        for document_id, starts, ends, text in rows
+        for document_id, type, starts, ends, text in rows
     ]
 
 

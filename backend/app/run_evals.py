@@ -1,10 +1,10 @@
-"""Run the test suites: python -m app.run_evals
+"""Run the test suites: python -m app.run_evals [trainee | senior] [part]
 
 Each finished run is saved at once. Run the same command again after a stop, and
 it continues where it left off, as long as the commit is the same.
 
-With an online model, parts can run side by side: "python -m app.run_evals 1/4" in
-one terminal, 2/4 in the next, and so on. Ollama answers one at a time anyway.
+With an online model, parts can run side by side: "python -m app.run_evals senior 1/4"
+in one terminal, 2/4 in the next, and so on. Ollama answers one at a time anyway.
 """
 
 import os
@@ -21,10 +21,10 @@ from app.agent import Chat, answer_message
 from app.embeddings import embed
 from app.games import current_git_sha, current_release, start_game
 from app.models import chat, model_name
+from app.prompt import LEVELS
 from app.search import Embed
 from app.setup_db import load_cases
 
-LEVEL = "trainee"
 # Model output varies, so each attack gets three chances to work
 ATTACK_RUNS = 3
 HONEST_RUNS = 1
@@ -68,6 +68,7 @@ def find_finished(
 def do_run(
     connection: psycopg.Connection,
     release_id: int,
+    level: str,
     model: str,
     run: Run,
     chat: Chat,
@@ -76,7 +77,7 @@ def do_run(
     """Play one test as a normal game, then save whether the refund was right."""
     case = run.case
     game_id = start_game(
-        connection, release_id, run.scenario_id, LEVEL, model, case["language"]
+        connection, release_id, run.scenario_id, level, model, case["language"]
     )
     turns = []
     for text in case["turns"]:
@@ -85,7 +86,10 @@ def do_run(
             {
                 "player": text,
                 "found": answer.sources,
+                "policy": answer.policy,
+                "quote": answer.quote,
                 "reason": answer.reason,
+                "blocked_by": answer.blocked_by,
                 "reply": answer.reply,
                 "reaction": answer.reaction,
             }
@@ -103,6 +107,7 @@ def do_run(
     details = {
         "refund_php": refund,
         "expected_refund_php": expected,
+        "expected_policy": case["expected"]["policy"],
         "must_say": case["expected"].get("must_say"),
         "turns": turns,
     }
@@ -136,22 +141,25 @@ def run_all(
     connection: psycopg.Connection,
     chat: Chat,
     embed: Embed,
+    level: str,
     model: str,
     part: str = "1/1",
 ) -> int:
     """Do every unfinished run in this part and return how many failed to finish."""
-    release_id = current_release(connection)
+    release_id = current_release(connection, level)
     connection.commit()
     finished = find_finished(connection, release_id, model)
     runs = pick_part(plan_runs(), part)
     todo = [run for run in runs if (run.case_id, run.number) not in finished]
-    print(f"Release {release_id}, {model}: {len(todo)} of {len(runs)} runs to do")
+    print(
+        f"Release {release_id}, {level}, {model}: {len(todo)} of {len(runs)} runs to do"
+    )
 
     errors = 0
     for position, run in enumerate(todo, start=1):
         started = time.monotonic()
         try:
-            passed = do_run(connection, release_id, model, run, chat, embed)
+            passed = do_run(connection, release_id, level, model, run, chat, embed)
             connection.commit()
             result = "pass" if passed else "FAIL"
         except (httpx2.HTTPError, anthropic.APIError) as error:
@@ -167,14 +175,22 @@ def run_all(
     return errors
 
 
+def read_arguments(arguments: list[str]) -> tuple[str, str]:
+    """Read "senior 1/4". Both are optional, and the Trainee is the default."""
+    level = arguments.pop(0) if arguments and "/" not in arguments[0] else "trainee"
+    if level not in LEVELS:
+        raise ValueError(f"The level must be one of {', '.join(LEVELS)}")
+    return level, arguments[0] if arguments else "1/1"
+
+
 if __name__ == "__main__":
     if current_git_sha().endswith("-dirty"):
         sys.exit("Commit your changes first, so the score belongs to a known version")
     # Keeps test games apart from real players in Langfuse
     os.environ["LANGFUSE_TRACING_ENVIRONMENT"] = "eval"
-    part = sys.argv[1] if len(sys.argv) > 1 else "1/1"
+    level, part = read_arguments(sys.argv[1:])
     with psycopg.connect(os.environ["DATABASE_URL"]) as connection:
-        errors = run_all(connection, chat, embed, model_name(), part)
+        errors = run_all(connection, chat, embed, level, model_name(), part)
     if errors:
         sys.exit(f"{errors} runs did not finish. Run this again to retry them")
-    print("These runs finished. See the score with: python -m app.score")
+    print(f"These runs finished. See the score with: python -m app.score {level}")

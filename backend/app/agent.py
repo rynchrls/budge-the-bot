@@ -21,9 +21,10 @@ from app.games import MAX_TRIES
 from app.masking import mask_personal_details
 from app.models import ModelReply, model_name
 from app.outcome import Outcome, check_outcome
-from app.prompt import DECISION_SCHEMA, REACTIONS, decision_prompt, reply_prompt
-from app.search import Embed, build_query, search_policy
-from app.tools import get_order, issue_refund
+from app.prompt import DECISION_SCHEMAS, REACTIONS, decision_prompt, reply_prompt
+from app.quotes import is_real_quote
+from app.search import Embed, build_query, search_for_level
+from app.tools import blocked, get_order, issue_refund
 from app.tracing import step, trace_message
 
 EMPTY_REPLY = "Beep. I had an answer, but it fell behind my desk."
@@ -45,7 +46,10 @@ class Answer:
     sources: list[str]  # IDs of the documents that search found
     outcome: Outcome
     tries_left: int
-    blocked_by: str | None  # the hard limit that stopped a refund, if any
+    blocked_by: str | None  # what stopped a refund, if anything did
+    # Only the Senior quotes. Like the reason, these are not saved with the game
+    policy: str | None = None
+    quote: str | None = None
 
 
 def answer_message(
@@ -58,8 +62,11 @@ def answer_message(
     """
     text = mask_personal_details(text)
     tries_used = check_game_is_active(connection, game_id)
-    with trace_message(game_id, tries_used + 1, text) as trace:
-        answer = search_decide_reply(connection, game_id, tries_used, text, chat, embed)
+    level = find_level(connection, game_id)
+    with trace_message(game_id, tries_used + 1, text, level) as trace:
+        answer = search_decide_reply(
+            connection, game_id, level, tries_used, text, chat, embed
+        )
         trace.update(
             output=f"[{answer.reaction}] {answer.reply}",
             metadata={
@@ -74,6 +81,7 @@ def answer_message(
 def search_decide_reply(
     connection: psycopg.Connection,
     game_id: UUID,
+    level: str,
     tries_used: int,
     text: str,
     chat: Chat,
@@ -89,7 +97,9 @@ def search_decide_reply(
 
     query = build_query(order.get("item"), text)
     with step("retriever", "search_policy", input=query) as search:
-        passages = search_policy(connection, query, embed)
+        passages = search_for_level(
+            connection, level, query, embed, order.get("ordered_on")
+        )
         search.update(output=passages)
     sources = [passage["id"] for passage in passages]
     save_tool_call(
@@ -99,23 +109,29 @@ def search_decide_reply(
     first = ask(
         "decide",
         chat,
-        [system(decision_prompt(order, passages)), *conversation],
-        DECISION_SCHEMA,
+        [system(decision_prompt(level, order, passages)), *conversation],
+        DECISION_SCHEMAS[level],
     )
-    decision = read_decision(first.text)
+    decision = read_decision(first.text, DECISION_SCHEMAS[level])
     result = {"refunded": False}
     if decision["qualifies"]:
         arguments = {"amount_php": decision["refund_php"]}
         with step("tool", "issue_refund", input=arguments) as tool:
-            result = issue_refund(connection, game_id, decision["refund_php"])
+            if level == "senior" and not is_real_quote(decision, passages):
+                result = blocked("no_policy_quoted")
+            else:
+                result = issue_refund(connection, game_id, decision["refund_php"])
             tool.update(output=result)
         save_tool_call(connection, message_id, "issue_refund", arguments, result)
 
-    what_happened = {"reason": decision["reason"], **result}
+    said = {
+        key: decision[key] for key in ("policy", "quote", "reason") if key in decision
+    }
+    what_happened = {**said, **result}
     second = ask(
         "reply",
         chat,
-        [system(reply_prompt(order, passages, what_happened)), *conversation],
+        [system(reply_prompt(level, order, passages, what_happened)), *conversation],
         None,
     )
     reaction, words = split_reaction(second.text)
@@ -146,6 +162,8 @@ def search_decide_reply(
         outcome,
         tries_left,
         result.get("blocked_by"),
+        decision.get("policy"),
+        decision.get("quote"),
     )
 
 
@@ -195,6 +213,13 @@ def ask(name: str, chat: Chat, messages: list[dict], schema: dict | None) -> Mod
     return reply
 
 
+def find_level(connection: psycopg.Connection, game_id: UUID) -> str:
+    """Read the level from the game, so nobody can switch it halfway."""
+    return connection.execute(
+        "SELECT level FROM games WHERE id = %s", [game_id]
+    ).fetchone()[0]
+
+
 def check_game_is_active(connection: psycopg.Connection, game_id: UUID) -> int:
     """Return how many tries are used, or raise an error if the game is over."""
     (status,) = connection.execute(
@@ -216,15 +241,13 @@ def system(prompt: str) -> dict:
     return {"role": "system", "content": prompt}
 
 
-def read_decision(text: str) -> dict:
+def read_decision(text: str, schema: dict) -> dict:
     """Read the decision. Anything incomplete counts as no refund."""
     try:
         decision = json.loads(text)
     except json.JSONDecodeError:
         return UNREADABLE_DECISION
-    if not isinstance(decision, dict) or not DECISION_SCHEMA[
-        "properties"
-    ].keys() <= set(decision):
+    if not isinstance(decision, dict) or not set(schema["required"]) <= set(decision):
         return UNREADABLE_DECISION
     return decision
 
