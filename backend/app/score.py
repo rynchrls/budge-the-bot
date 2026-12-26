@@ -30,7 +30,8 @@ def case_results(results: list[dict]) -> dict[str, bool]:
 
 
 def share(count: int, total: int) -> str:
-    return f"{count} of {total} ({count / total:.0%})" if total else "no results"
+    # Three digits, because rounding 87.5% to 88% would make a score look better
+    return f"{count} of {total} ({100 * count / total:.3g}%)" if total else "no results"
 
 
 def row(*cells: str) -> str:

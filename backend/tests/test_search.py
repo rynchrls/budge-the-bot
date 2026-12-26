@@ -4,7 +4,7 @@ import pytest
 from fakes import fake_embed
 
 from app.load_content import load_content, split_by_heading
-from app.search import search_policy
+from app.search import find_closest, search_policy, search_valid_policy
 
 
 def test_every_file_is_loaded_once(db):
@@ -50,3 +50,23 @@ def test_empty_search_is_an_error(db):
     db.execute("DELETE FROM documents")
     with pytest.raises(LookupError, match="load_content"):
         search_policy(db, "refund", fake_embed)
+
+
+@pytest.mark.parametrize(
+    ("ordered_on", "version"),
+    [(date(2026, 9, 30), "1"), (date(2026, 10, 1), "2"), (None, "2")],
+)
+def test_senior_search_only_finds_what_applies(db, monkeypatch, ordered_on, version):
+    """The last day of the old policies and the first day of the new ones."""
+    monkeypatch.setattr("app.search.TOP_PASSAGES", 100)
+    found = {r["id"] for r in search_valid_policy(db, "refund", fake_embed, ordered_on)}
+    policies = {id for id in found if id[:3] in ("CLR", "CUS", "DMG", "HYG", "RET")}
+    assert len(policies) == 5
+    assert all(id.endswith(f"-{version}") for id in policies)
+    # Older orders still need today's help articles, but nobody needs the archived one
+    assert "HELP-04" in found and "HELP-02" not in found
+
+
+def test_trainee_search_still_finds_archived_policies(db):
+    found = {r["id"] for r in find_closest(db, [0.1] * 1024, 100)}
+    assert {"RET-1", "RET-2", "HELP-02"} <= found and len(found) == 40

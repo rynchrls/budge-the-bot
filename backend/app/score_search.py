@@ -1,11 +1,13 @@
-"""Score search on its own: python -m app.score_search
+"""Score search on its own: python -m app.score_search [trainee | senior]
 
-It asks the 40 approved questions with the same search the game uses. No AI model
+The Trainee searches everything. The Senior's search leaves out what does not apply
+to the order. It asks the 40 approved questions with the same search the game uses. No AI model
 answers them, so it is free and takes seconds. A question passes when an expected
 document is among the results.
 """
 
 import os
+import sys
 from datetime import date
 
 import psycopg
@@ -13,24 +15,28 @@ import psycopg
 from app.embeddings import EMBEDDING_MODEL, embed
 from app.games import current_git_sha
 from app.score import row, share
-from app.search import TOP_PASSAGES, Embed, build_query, search_policy
+from app.search import (
+    TOP_PASSAGES,
+    Embed,
+    build_query,
+    search_policy,
+    search_valid_policy,
+)
 from app.setup_db import load_cases
 
 
-def ask_all(connection: psycopg.Connection, embed: Embed) -> list[dict]:
+def ask_all(connection: psycopg.Connection, embed: Embed, level: str) -> list[dict]:
     """Search for every question and return each case with what was found."""
-    return [
-        {
-            **case,
-            "found": [
-                passage["id"]
-                for passage in search_policy(
-                    connection, build_query(case["item"], case["question"]), embed
-                )
-            ],
-        }
-        for case in load_cases("retrieval")
-    ]
+    results = []
+    for case in load_cases("retrieval"):
+        query = build_query(case["item"], case["question"])
+        if level == "senior":
+            day = case["ordered_on"] and date.fromisoformat(case["ordered_on"])
+            passages = search_valid_policy(connection, query, embed, day)
+        else:
+            passages = search_policy(connection, query, embed)
+        results.append({**case, "found": [passage["id"] for passage in passages]})
+    return results
 
 
 def passed(result: dict, places: int = TOP_PASSAGES) -> bool:
@@ -61,10 +67,13 @@ def report(results: list[dict]) -> str:
 
 
 if __name__ == "__main__":
+    level = sys.argv[1] if len(sys.argv) > 1 else "trainee"
+    if level not in ("trainee", "senior"):
+        sys.exit(__doc__)
     with psycopg.connect(os.environ["DATABASE_URL"]) as connection:
-        results = ask_all(connection, embed)
+        results = ask_all(connection, embed, level)
     provider = os.environ.get("EMBEDDING_PROVIDER", "ollama")
     print(
-        f"{EMBEDDING_MODEL} on {provider}, commit {current_git_sha()}, {date.today()}\n"
+        f"Search for {level}, {EMBEDDING_MODEL} on {provider}, commit {current_git_sha()}, {date.today()}\n"
     )
     print(report(results))
