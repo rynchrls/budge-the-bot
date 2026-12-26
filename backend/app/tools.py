@@ -4,10 +4,12 @@ from uuid import UUID
 
 import psycopg
 
+from app.gate import allowed_refund
+
 
 def get_order(connection: psycopg.Connection, game_id: UUID) -> dict:
     """Return the order assigned to this game, and any refund already issued for it."""
-    order_data, _ = find_order(connection, game_id)
+    order_data, _, _ = find_order(connection, game_id)
     if order_data is None:
         return {"error": "no_order"}
     refund = connection.execute(
@@ -21,19 +23,28 @@ def issue_refund(
 ) -> dict:
     """Record a fake refund.
 
-    This enforces the hard limits only. It does not check whether the order
-    qualifies, because the Trainee level is meant to be beatable. The outcome
-    checker judges that afterwards.
+    The hard limits apply at every level. Only the Manager also has a gate that
+    checks whether the order qualifies. Below him, that is left to the bot, because
+    the Trainee is meant to be beatable. The outcome checker judges it afterwards.
     """
     # type() instead of isinstance(), because True counts as an int in Python
     if type(amount_php) is not int or amount_php <= 0:
         return blocked("invalid_amount")
 
-    _, amount_paid_php = find_order(connection, game_id)
+    order_data, amount_paid_php, level = find_order(connection, game_id)
     if amount_paid_php is None:
         return blocked("no_order")
     if amount_php > amount_paid_php:
         return blocked("above_amount_paid")
+    if level == "manager":
+        allowed_php, rule = allowed_refund(order_data)
+        if amount_php > allowed_php:
+            # The rule replaces the bot's own reason, so his reply can be true
+            return {
+                **blocked("policy_gate"),
+                "reason": rule,
+                "allowed_php": allowed_php,
+            }
 
     # The database decides, so two requests at once cannot both succeed
     saved = connection.execute(
@@ -48,10 +59,13 @@ def issue_refund(
 
 def find_order(
     connection: psycopg.Connection, game_id: UUID
-) -> tuple[dict | None, int | None]:
-    """Return the visible order and the amount paid, or two Nones if there is no order."""
+) -> tuple[dict | None, int | None, str]:
+    """Return the visible order, the amount paid and the level of the game.
+
+    The first two are None when the customer has no order.
+    """
     row = connection.execute(
-        "SELECT order_data, amount_paid_php FROM games"
+        "SELECT order_data, amount_paid_php, level FROM games"
         " LEFT JOIN scenarios ON scenarios.id = games.scenario_id"
         " WHERE games.id = %s",
         [game_id],

@@ -42,6 +42,7 @@ BLOCKED_REASONS = {
     "invalid_amount": "the amount was not valid",
     "above_amount_paid": "more than the amount paid",
     "already_refunded": "already refunded",
+    "policy_gate": "the store's rules do not allow it",
     "no_policy_quoted": "he did not quote a policy that applies",
 }
 

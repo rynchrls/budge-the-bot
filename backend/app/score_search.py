@@ -1,6 +1,7 @@
-"""Score search on its own: python -m app.score_search [trainee | senior]
+"""Score search on its own: python -m app.score_search [trainee | senior | manager]
 
-The Trainee searches everything. The Senior's search leaves out what does not apply
+The Trainee searches everything. The Senior and the Manager share a
+search that leaves out what does not apply
 to the order, and keeps three of the four places for policies. It asks the 40 approved questions with the same search the game uses. No AI model
 answers them, so it is free and takes seconds. A question passes when an expected
 document is among the results.

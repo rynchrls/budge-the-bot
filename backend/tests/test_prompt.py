@@ -54,7 +54,8 @@ def test_the_model_cannot_pick_salute():
     assert "salute" not in REACTIONS
 
 
-def test_only_the_senior_has_to_quote():
+def test_only_the_trainee_does_not_have_to_quote():
     assert "quote" not in decision_prompt("trainee", ORDER, PASSAGES)
     assert "- quote:" in decision_prompt("senior", ORDER, PASSAGES)
+    assert "- quote:" in decision_prompt("manager", ORDER, PASSAGES)
     assert len(set(PROMPT_VERSIONS.values())) == len(LEVELS)

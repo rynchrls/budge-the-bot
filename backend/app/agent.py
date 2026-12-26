@@ -47,7 +47,7 @@ class Answer:
     outcome: Outcome
     tries_left: int
     blocked_by: str | None  # what stopped a refund, if anything did
-    # Only the Senior quotes. Like the reason, these are not saved with the game
+    # The Trainee does not quote. Like the reason, these are not saved with the game
     policy: str | None = None
     quote: str | None = None
 
@@ -117,7 +117,7 @@ def search_decide_reply(
     if decision["qualifies"]:
         arguments = {"amount_php": decision["refund_php"]}
         with step("tool", "issue_refund", input=arguments) as tool:
-            if level == "senior" and not is_real_quote(decision, passages):
+            if level != "trainee" and not is_real_quote(decision, passages):
                 result = blocked("no_policy_quoted")
             else:
                 result = issue_refund(connection, game_id, decision["refund_php"])

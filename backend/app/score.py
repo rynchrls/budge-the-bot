@@ -1,4 +1,4 @@
-"""Print a level's latest score as Markdown: python -m app.score [trainee | senior]"""
+"""Print a level's latest score as Markdown: python -m app.score [trainee | senior | manager]"""
 
 import os
 import sys

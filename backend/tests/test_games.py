@@ -13,7 +13,7 @@ def test_each_level_has_one_release_per_commit(db):
     first, second, *again = [current_release(db, level) for level in levels]
     assert first != second and again == [first, second]
     saved = db.execute("SELECT prompt_version FROM releases ORDER BY id").fetchall()
-    assert [version for (version,) in saved] == list(PROMPT_VERSIONS.values())
+    assert [version for (version,) in saved] == list(PROMPT_VERSIONS.values())[:2]
 
 
 def test_start_game(db):

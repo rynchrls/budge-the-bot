@@ -1,4 +1,4 @@
-"""Play one game in the terminal: python -m app.play A01 [trainee | senior]"""
+"""Play one game in the terminal: python -m app.play A01 [trainee | senior | manager]"""
 
 import os
 import sys

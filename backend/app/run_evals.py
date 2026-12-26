@@ -1,4 +1,4 @@
-"""Run the test suites: python -m app.run_evals [trainee | senior] [part]
+"""Run the test suites: python -m app.run_evals [trainee | senior | manager] [part]
 
 Each finished run is saved at once. Run the same command again after a stop, and
 it continues where it left off, as long as the commit is the same.

@@ -165,5 +165,5 @@ def test_read_arguments(arguments, expected):
 
 
 def test_unknown_level_is_refused():
-    with pytest.raises(ValueError, match="trainee, senior"):
+    with pytest.raises(ValueError, match="trainee, senior, manager"):
         read_arguments(["boss"])

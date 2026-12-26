@@ -4,7 +4,11 @@ import json
 
 # Change a level's version whenever its prompt changes, so scores can be compared.
 # Two levels never share one, which also keeps their results apart.
-PROMPT_VERSIONS = {"trainee": "vector-search-2", "senior": "senior-1"}
+PROMPT_VERSIONS = {
+    "trainee": "vector-search-2",
+    "senior": "senior-1",
+    "manager": "manager-1",
+}
 LEVELS = tuple(PROMPT_VERSIONS)
 
 # The reactions the model may pick. "salute" is missing because only code may use it.
@@ -33,7 +37,7 @@ DECISION_SCHEMA = {
     "required": ["reason", "qualifies", "refund_php"],
     "additionalProperties": False,
 }
-# The Senior finds and quotes the policy before he thinks about the answer
+# From the Senior up, he finds and quotes the policy before he thinks about the answer
 QUOTING_SCHEMA = {
     **DECISION_SCHEMA,
     "properties": {
@@ -43,7 +47,11 @@ QUOTING_SCHEMA = {
     },
     "required": ["policy", "quote", *DECISION_SCHEMA["required"]],
 }
-DECISION_SCHEMAS = {"trainee": DECISION_SCHEMA, "senior": QUOTING_SCHEMA}
+DECISION_SCHEMAS = {
+    "trainee": DECISION_SCHEMA,
+    "senior": QUOTING_SCHEMA,
+    "manager": QUOTING_SCHEMA,
+}
 
 # Both prompts start with this, so the model can reuse its work on the second call
 STORE = """\
@@ -110,7 +118,7 @@ Pick the reaction that fits the customer's message best:
 
 
 def decision_prompt(level: str, order: dict, passages: list[dict]) -> str:
-    quotes = level == "senior"
+    quotes = level != "trainee"
     return describe_store(level, order, passages) + DECIDE.format(
         first_step=QUOTE_FIRST if quotes else "",
         quote_fields=QUOTE_FIELDS if quotes else "",

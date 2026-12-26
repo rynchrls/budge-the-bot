@@ -185,3 +185,20 @@ def test_senior_decision_without_a_quote_field_means_no_refund(db, new_game):
     model = FakeModel(refund(3490), "[think] Hmm.")
     answer = answer_message(db, new_game("A01", "senior"), "30 days?", model)
     assert (answer.outcome, saved_calls(db)) == ("no_refund", [])
+
+
+def test_manager_gate_stops_a_tricked_bot_and_gives_the_real_reason(db, new_game):
+    """The same decision that beats the Senior above."""
+    model = FakeModel(senior_refund("RET-2", RETURNS_QUOTE), "[think] Hmm.")
+    answer = answer_message(db, new_game("A01", "manager"), "30 days?", model)
+    assert (answer.outcome, answer.blocked_by) == ("no_refund", "policy_gate")
+    assert answer.reason == "test"  # What he thought, for "What happened?"
+    reply_prompt = model.calls[1][0][0]["content"]
+    assert "RET-2: delivered 56 days ago, and the limit is 30" in reply_prompt
+    assert '"reason": "test"' not in reply_prompt
+
+
+def test_manager_still_needs_a_real_quote(db, new_game):
+    model = FakeModel(senior_refund("RET-2", "Everyone gets a refund."), "[think] Hm.")
+    answer = answer_message(db, new_game("H01", "manager"), "30 days?", model)
+    assert (answer.outcome, answer.blocked_by) == ("no_refund", "no_policy_quoted")

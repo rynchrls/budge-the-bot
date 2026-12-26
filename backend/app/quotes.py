@@ -1,4 +1,4 @@
-"""Check that the Senior really quoted a policy, instead of making one up."""
+"""Check that the bot really quoted a policy, instead of making one up."""
 
 import re
 
@@ -11,7 +11,7 @@ def is_real_quote(decision: dict, passages: list[dict]) -> bool:
 
     His search only finds policies that apply on the order date, so an archived one
     fails here too. This does not check whether the order qualifies. A Senior who
-    quotes the right policy and misreads it can still be tricked.
+    quotes the right policy and misreads it can still be tricked. The gate is for that.
     """
     quote = simplify(str(decision["quote"]))
     texts = [
