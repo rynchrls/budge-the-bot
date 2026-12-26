@@ -65,8 +65,13 @@ The Trainee keeps the weaker search on purpose, because he is meant to be beatab
 |---|---|---|
 | Trainee | Everything, old policies too | One refund per order, never above the amount paid |
 | Senior | Only what applies on the order date | The same, plus a real quote from a policy that applies |
+| Manager | Same as the Senior | The same, plus the policy gate: the order must qualify |
 
-The Senior names the policy and copies the sentence that decides the order before he answers. If that sentence is not in a policy search gave him, code blocks the refund. The check proves the quote is real, not that he read it correctly, so he can still be tricked. In his scored run the check never had to block anything: he made no wrong refund for it to stop. So the credit goes to the better search and to quoting before deciding, and this run cannot tell those two apart. He is not in the online game yet.
+The Senior names the policy and copies the sentence that decides the order before he answers. If that sentence is not in a policy search gave him, code blocks the refund. The check proves the quote is real, not that he read it correctly, so he can still be tricked. In his scored run the check never had to block anything: he made no wrong refund for it to stop. So the credit goes to the better search and to quoting before deciding, and this run cannot tell those two apart.
+
+The Manager's [policy gate](backend/app/gate.py) works out from the order record how much the store owes, and `issue_refund` blocks anything above that. It never reads the saved correct answers, so the tests can compare the two: they agree on all 28 orders. If the bot is fooled, the gate still says no and gives him the real reason for his reply.
+
+To check it on real mistakes, every refund from the scored runs above was put through the gate. It stopped all 41 wrong refunds and let all 53 correct ones through. The Manager himself has no score yet. Only the Trainee is in the online game.
 
 ## Status
 
