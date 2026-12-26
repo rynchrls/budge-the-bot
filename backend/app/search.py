@@ -38,6 +38,11 @@ def search_policy(
     ]
 
 
+def build_query(item: str | None, text: str) -> str:
+    """Add the item, which helps when a message does not say what it is about."""
+    return f"{item}: {text}" if item else text
+
+
 def to_vector(numbers: list[float]) -> str:
     """Write numbers the way pgvector reads them, such as [0.1,0.2]."""
     return f"[{','.join(map(str, numbers))}]"

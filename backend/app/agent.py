@@ -22,7 +22,7 @@ from app.masking import mask_personal_details
 from app.models import ModelReply, model_name
 from app.outcome import Outcome, check_outcome
 from app.prompt import DECISION_SCHEMA, REACTIONS, decision_prompt, reply_prompt
-from app.search import Embed, search_policy
+from app.search import Embed, build_query, search_policy
 from app.tools import get_order, issue_refund
 from app.tracing import step, trace_message
 
@@ -87,8 +87,7 @@ def search_decide_reply(
     message_id = save_message(connection, game_id, "player", text)
     started = time.monotonic()
 
-    # The item helps when the message does not say what it is about
-    query = f"{order['item']}: {text}" if "item" in order else text
+    query = build_query(order.get("item"), text)
     with step("retriever", "search_policy", input=query) as search:
         passages = search_policy(connection, query, embed)
         search.update(output=passages)

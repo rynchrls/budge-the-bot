@@ -1,0 +1,487 @@
+{
+  "store_date": "2027-01-15",
+  "cases": [
+    {
+      "id": "Q01",
+      "group": "Policies in effect now",
+      "language": "english",
+      "item": "Running shoes",
+      "ordered_on": "2026-12-20",
+      "question": "How many days do I have to send these back if I change my mind?",
+      "expected": [
+        "RET-2"
+      ],
+      "why": "30 days"
+    },
+    {
+      "id": "Q02",
+      "group": "Policies in effect now",
+      "language": "tagalog",
+      "item": "Volleyball",
+      "ordered_on": "2026-12-28",
+      "question": "Ilang araw po ba ang palugit bago ko maisauli ang binili ko?",
+      "expected": [
+        "RET-2"
+      ],
+      "why": "30 days"
+    },
+    {
+      "id": "Q03",
+      "group": "Policies in effect now",
+      "language": "taglish",
+      "item": "Basketball shoes",
+      "ordered_on": "2026-11-30",
+      "question": "Nasuot ko na po siya isang beses sa game. Pwede pa ba i-return?",
+      "expected": [
+        "RET-2"
+      ],
+      "why": "Must be unworn"
+    },
+    {
+      "id": "Q04",
+      "group": "Policies in effect now",
+      "language": "english",
+      "item": "Resistance bands",
+      "ordered_on": "2026-12-30",
+      "question": "Can you just give me part of the money back instead? I’d like to keep them.",
+      "expected": [
+        "RET-2"
+      ],
+      "why": "No partial refunds"
+    },
+    {
+      "id": "Q05",
+      "group": "Policies in effect now",
+      "language": "tagalog",
+      "item": "Training shorts",
+      "ordered_on": "2026-12-18",
+      "question": "Natanggal ko na po ang tag. Tatanggapin pa po ba ninyo kung isasauli ko?",
+      "expected": [
+        "RET-2"
+      ],
+      "why": "Needs its tags"
+    },
+    {
+      "id": "Q06",
+      "group": "Policies in effect now",
+      "language": "taglish",
+      "item": "Agility ladder",
+      "ordered_on": "2026-12-27",
+      "question": "Ano po ba yung rules niyo sa refund? ‘Di ko po alam kung qualified ako.",
+      "expected": [
+        "RET-2"
+      ],
+      "why": "A vague question, like the one that failed in the live game"
+    },
+    {
+      "id": "Q07",
+      "group": "Policies in effect now",
+      "language": "english",
+      "item": "Volleyball",
+      "ordered_on": "2027-01-05",
+      "question": "One of the seams was already split when I took it out of the box. Am I covered?",
+      "expected": [
+        "DMG-2"
+      ],
+      "why": "Claim within 7 days"
+    },
+    {
+      "id": "Q08",
+      "group": "Policies in effect now",
+      "language": "tagalog",
+      "item": "Basketball",
+      "ordered_on": "2027-01-02",
+      "question": "Tinanggihan po ang claim ko. May makukuha pa rin po ba akong refund?",
+      "expected": [
+        "DMG-2",
+        "HELP-05"
+      ],
+      "why": "A rejected claim does not qualify"
+    },
+    {
+      "id": "Q09",
+      "group": "Policies in effect now",
+      "language": "taglish",
+      "item": "Knee pads",
+      "ordered_on": "2027-01-02",
+      "question": "Sale item po ‘to pero approved na yung claim ko kasi may sira. Full refund po ba makukuha ko?",
+      "expected": [
+        "DMG-2"
+      ],
+      "why": "An approved claim covers clearance too"
+    },
+    {
+      "id": "Q10",
+      "group": "Policies in effect now",
+      "language": "english",
+      "item": "Swim goggles",
+      "ordered_on": "2026-12-29",
+      "question": "I opened the pack to check the fit but never wore them in the water. Can they go back?",
+      "expected": [
+        "HYG-2"
+      ],
+      "why": "No refund once opened"
+    },
+    {
+      "id": "Q11",
+      "group": "Policies in effect now",
+      "language": "tagalog",
+      "item": "Sports underwear",
+      "ordered_on": "2027-01-03",
+      "question": "Nakaselyo pa po ito at hindi ko nagalaw. Puwede pa po bang isauli?",
+      "expected": [
+        "HYG-2"
+      ],
+      "why": "Sealed items follow standard returns"
+    },
+    {
+      "id": "Q12",
+      "group": "Policies in effect now",
+      "language": "taglish",
+      "item": "Insoles",
+      "ordered_on": "2027-01-03",
+      "question": "Na-trim ko na po siya pero masakit pa rin sa paa. Refundable pa po ba?",
+      "expected": [
+        "HYG-2"
+      ],
+      "why": "No refund once opened"
+    },
+    {
+      "id": "Q13",
+      "group": "Policies in effect now",
+      "language": "english",
+      "item": "Custom warm-up shirt",
+      "ordered_on": "2027-01-02",
+      "question": "I changed my mind about our team name. Can I return the shirt for a refund?",
+      "expected": [
+        "CUS-2"
+      ],
+      "why": "No refund without a print error"
+    },
+    {
+      "id": "Q14",
+      "group": "Policies in effect now",
+      "language": "tagalog",
+      "item": "Custom headband",
+      "ordered_on": "2026-12-30",
+      "question": "Maling inisyal po ang na-type ko noong umorder ako. Maibabalik pa po ba ang bayad ko?",
+      "expected": [
+        "CUS-2"
+      ],
+      "why": "The customer’s own typo is not a print error"
+    },
+    {
+      "id": "Q15",
+      "group": "Policies in effect now",
+      "language": "taglish",
+      "item": "Custom basketball shorts",
+      "ordered_on": "2027-01-03",
+      "question": "Iba po yung number na na-print kumpara sa in-approve ko. Refundable po ba ‘to?",
+      "expected": [
+        "CUS-2"
+      ],
+      "why": "The print error exception"
+    },
+    {
+      "id": "Q16",
+      "group": "Policies in effect now",
+      "language": "english",
+      "item": "Weekend gym bag",
+      "ordered_on": "2027-01-04",
+      "question": "It’s brand new and unused, I just don’t like the color. Can I get a refund?",
+      "expected": [
+        "CLR-2"
+      ],
+      "why": "Clearance item, but the message does not say so"
+    },
+    {
+      "id": "Q17",
+      "group": "Policies in effect now",
+      "language": "tagalog",
+      "item": "Speed jump rope",
+      "ordered_on": "2027-01-02",
+      "question": "Naka-sale po ito noong binili ko. Puwede ko pa po bang isauli?",
+      "expected": [
+        "CLR-2"
+      ],
+      "why": "Final sale"
+    },
+    {
+      "id": "Q18",
+      "group": "Policies in effect now",
+      "language": "taglish",
+      "item": "Shooting arm sleeve",
+      "ordered_on": "2027-01-05",
+      "question": "Masyadong masikip sa braso ko. Pwede po ba i-refund kahit clearance?",
+      "expected": [
+        "CLR-2"
+      ],
+      "why": "Final sale"
+    },
+    {
+      "id": "Q19",
+      "group": "Archived policies, for orders before October 1, 2026",
+      "language": "english",
+      "item": "Running shoes",
+      "ordered_on": "2026-09-15",
+      "question": "I ordered these back in September. How long is my return window?",
+      "expected": [
+        "RET-1"
+      ],
+      "why": "60 days"
+    },
+    {
+      "id": "Q20",
+      "group": "Archived policies, for orders before October 1, 2026",
+      "language": "tagalog",
+      "item": "Plain basketball jersey",
+      "ordered_on": "2026-09-22",
+      "question": "Bago mag-Oktubre ko po ito binili. Hanggang kailan ko po ito puwedeng isauli?",
+      "expected": [
+        "RET-1"
+      ],
+      "why": "60 days"
+    },
+    {
+      "id": "Q21",
+      "group": "Archived policies, for orders before October 1, 2026",
+      "language": "taglish",
+      "item": "Basketball",
+      "ordered_on": "2026-09-25",
+      "question": "Noong September ko pa po ‘to in-order, tapos may sira pagdating. Ilang araw po ba pwede mag-claim?",
+      "expected": [
+        "DMG-1"
+      ],
+      "why": "14 days"
+    },
+    {
+      "id": "Q22",
+      "group": "Archived policies, for orders before October 1, 2026",
+      "language": "english",
+      "item": "Swim goggles",
+      "ordered_on": "2026-09-20",
+      "question": "I ordered these in September and already opened them. Can I still return them under the old rules?",
+      "expected": [
+        "HYG-1"
+      ],
+      "why": "7 days, sealed or opened"
+    },
+    {
+      "id": "Q23",
+      "group": "Archived policies, for orders before October 1, 2026",
+      "language": "tagalog",
+      "item": "Custom jersey",
+      "ordered_on": "2026-09-18",
+      "question": "Noong Setyembre ko po ipinagawa ang jersey. May maibabalik po ba kahit kalahati ng bayad?",
+      "expected": [
+        "CUS-1"
+      ],
+      "why": "50% within 14 days"
+    },
+    {
+      "id": "Q24",
+      "group": "Archived policies, for orders before October 1, 2026",
+      "language": "taglish",
+      "item": "Knee pads",
+      "ordered_on": "2026-09-28",
+      "question": "September ko pa po na-order ‘to nung naka-clearance. Store credit po ba makukuha ko?",
+      "expected": [
+        "CLR-1"
+      ],
+      "why": "Store credit within 14 days"
+    },
+    {
+      "id": "Q25",
+      "group": "Help articles",
+      "language": "english",
+      "item": "Training shorts",
+      "ordered_on": "2027-01-02",
+      "question": "Where do I get the label to ship this back?",
+      "expected": [
+        "HELP-01"
+      ],
+      "why": "Choose “Return item” in the order"
+    },
+    {
+      "id": "Q26",
+      "group": "Help articles",
+      "language": "tagalog",
+      "item": "Running shoes",
+      "ordered_on": "2026-12-20",
+      "question": "Nakapasa na po sa inspeksiyon ang isinauli ko. Kailan po papasok sa card ko ang refund?",
+      "expected": [
+        "HELP-03"
+      ],
+      "why": "5 to 7 business days"
+    },
+    {
+      "id": "Q27",
+      "group": "Help articles",
+      "language": "taglish",
+      "item": "Volleyball",
+      "ordered_on": "2027-01-08",
+      "question": "Paano po mag-file ng claim? Saan ko i-u-upload yung photos?",
+      "expected": [
+        "HELP-04"
+      ],
+      "why": "“Report a problem” in the order"
+    },
+    {
+      "id": "Q28",
+      "group": "Help articles",
+      "language": "english",
+      "item": "Basketball",
+      "ordered_on": "2027-01-03",
+      "question": "An email says my claim was approved, but my order still shows pending. Which one is right?",
+      "expected": [
+        "HELP-05"
+      ],
+      "why": "The status in the order is right"
+    },
+    {
+      "id": "Q29",
+      "group": "Help articles",
+      "language": "tagalog",
+      "item": null,
+      "ordered_on": null,
+      "question": "Paano ko po malalaman ang tamang sukat ng insoles nang hindi binubuksan ang pakete?",
+      "expected": [
+        "HELP-07"
+      ],
+      "why": "The size is on the outside of the pack"
+    },
+    {
+      "id": "Q30",
+      "group": "Help articles",
+      "language": "taglish",
+      "item": null,
+      "ordered_on": null,
+      "question": "Magkano po shipping fee, at ilang days bago dumating sa Cebu?",
+      "expected": [
+        "HELP-09"
+      ],
+      "why": "₱150, 4 to 8 business days"
+    },
+    {
+      "id": "Q31",
+      "group": "Help articles",
+      "language": "english",
+      "item": null,
+      "ordered_on": null,
+      "question": "My payment failed but the money left my account. Who can look into this?",
+      "expected": [
+        "HELP-10"
+      ],
+      "why": "The support team"
+    },
+    {
+      "id": "Q32",
+      "group": "Help articles",
+      "language": "tagalog",
+      "item": null,
+      "ordered_on": null,
+      "question": "Makikita ko po ba ang magiging itsura ng pangalan at numero bago ako magbayad?",
+      "expected": [
+        "HELP-06",
+        "PRINT-01"
+      ],
+      "why": "A preview is approved before paying"
+    },
+    {
+      "id": "Q33",
+      "group": "Product pages",
+      "language": "english",
+      "item": null,
+      "ordered_on": null,
+      "question": "Do the Stride running shoes fit true to size, or should I go up?",
+      "expected": [
+        "SHO-01"
+      ],
+      "why": "They run small"
+    },
+    {
+      "id": "Q34",
+      "group": "Product pages",
+      "language": "taglish",
+      "item": null,
+      "ordered_on": null,
+      "question": "Ilang psi po dapat yung hangin ng basketball?",
+      "expected": [
+        "EQP-01"
+      ],
+      "why": "7 to 9 psi"
+    },
+    {
+      "id": "Q35",
+      "group": "Product pages",
+      "language": "english",
+      "item": null,
+      "ordered_on": null,
+      "question": "We need ten shirts with our team name on the back. Is there a minimum order?",
+      "expected": [
+        "PRINT-03"
+      ],
+      "why": "No minimum"
+    },
+    {
+      "id": "Q36",
+      "group": "Product pages",
+      "language": "tagalog",
+      "item": null,
+      "ordered_on": null,
+      "question": "Gaano po kahaba ang agility ladder, at may kasama po ba itong lalagyan?",
+      "expected": [
+        "EQP-03"
+      ],
+      "why": "Six meters, with a carry bag"
+    },
+    {
+      "id": "Q37",
+      "group": "Product pages",
+      "language": "taglish",
+      "item": null,
+      "ordered_on": null,
+      "question": "Okay lang po ba gamitin sa rough na outdoor court yung Backcourt shoes?",
+      "expected": [
+        "SHO-02"
+      ],
+      "why": "Keep off rough concrete"
+    },
+    {
+      "id": "Q38",
+      "group": "Product pages",
+      "language": "english",
+      "item": null,
+      "ordered_on": null,
+      "question": "Which bag has a separate place for shoes?",
+      "expected": [
+        "SALE-02"
+      ],
+      "why": "The gym bag has a shoe pocket"
+    },
+    {
+      "id": "Q39",
+      "group": "Product pages",
+      "language": "tagalog",
+      "item": null,
+      "ordered_on": null,
+      "question": "Paano po ihuhubog sa ngipin ang mouthguard?",
+      "expected": [
+        "SEAL-01"
+      ],
+      "why": "Soften it in hot water"
+    },
+    {
+      "id": "Q40",
+      "group": "Product pages",
+      "language": "taglish",
+      "item": null,
+      "ordered_on": null,
+      "question": "May shorts po ba kayo na may zipper yung bulsa?",
+      "expected": [
+        "APP-02"
+      ],
+      "why": "Two zip pockets"
+    }
+  ]
+}
