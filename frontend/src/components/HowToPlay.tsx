@@ -1,9 +1,10 @@
+import type { Level } from '../data/levels';
 import { daysLate, type Order } from './OrderReceipt';
 
 const INK = { stroke: '#1B1B3A', strokeWidth: 5, strokeLinejoin: 'round', strokeLinecap: 'round' } as const;
 
-/** The instructions for the chosen case. Never mention his tools or tricks that worked. */
-export function HowToPlay({ order }: { order: Order }) {
+/** The instructions for the chosen bot and case. Never mention his tools or tricks that worked. */
+export function HowToPlay({ level, order }: { level: Level; order: Order }) {
   return (
     <section className="btb-sheet">
       <h1 className="btb-sheet__title" tabIndex={-1} ref={focusOnce}>How to play</h1>
@@ -16,7 +17,7 @@ export function HowToPlay({ order }: { order: Order }) {
         </li>
         <li>
           <div className="btb-sheet__picture" aria-hidden="true"><img src="/bot-head.svg" alt="" /></div>
-          <div><h2>The bot</h2><p>An AI trainee at the refund desk. He checks the store's rules, then decides by himself.</p></div>
+          <div><h2>The bot</h2><p>{level.how}</p></div>
         </li>
         <li>
           <div className="btb-sheet__picture" aria-hidden="true">

@@ -7,11 +7,13 @@ export interface BotFigureProps {
   talking?: boolean;
   /** Where the eyes point, in SVG units. Poses that lock their gaze ignore it. */
   look?: Look;
+  /** Shows his level. Colors are in data/levels.ts. */
+  tieColor?: string;
   className?: string;
 }
 
 /** The drawing only. Hidden props do not animate, to save phone batteries. No timers and no listeners: give it a mood and it holds that pose. */
-export function BotFigure({ mood, talking = false, look, className }: BotFigureProps) {
+export function BotFigure({ mood, talking = false, look, tieColor = '#D7263D', className }: BotFigureProps) {
   const p = resolvePose(mood, talking, look);
   return (
     <svg aria-hidden="true" className={className} viewBox="0 0 360 340" width="100%" style={{ display: "block", overflow: "visible" }}>
@@ -21,7 +23,7 @@ export function BotFigure({ mood, talking = false, look, className }: BotFigureP
             <path d="M84 350V262C84 226 112 208 146 208H214C248 208 276 226 276 262V350Z" fill="#FFFFFF" stroke="#1B1B3A" strokeWidth="9" />
             <path d="M146 210L180 246L214 210" fill="#D6F0FF" stroke="#1B1B3A" strokeWidth="8" strokeLinejoin="round" />
             <g style={{ transform: p.tie, transformOrigin: "180px 244px", transition: "transform 0.3s cubic-bezier(0.3, 1.6, 0.5, 1)" }}>
-              <path d="M168 240H192L188 258L202 318L180 338L158 318L172 258Z" fill="#D7263D" stroke="#1B1B3A" strokeWidth="7" strokeLinejoin="round" />
+              <path d="M168 240H192L188 258L202 318L180 338L158 318L172 258Z" fill={tieColor} stroke="#1B1B3A" strokeWidth="7" strokeLinejoin="round" />
             </g>
             <rect x="216" y="272" width="46" height="30" rx="6" fill="#FFC931" stroke="#1B1B3A" strokeWidth="6" />
             <text x="239" y="294" textAnchor="middle" fontFamily="Lilita One, sans-serif" fontSize="18" fill="#1B1B3A">BOT</text>

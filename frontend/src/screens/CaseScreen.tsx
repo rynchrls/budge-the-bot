@@ -6,30 +6,32 @@ import { daysLate } from '../components/OrderReceipt';
 import { StampButton } from '../components/StampButton';
 import { TornEdge } from '../components/TornEdge';
 import lines from '../data/bot-lines.json';
+import type { Level } from '../data/levels';
 import type { Cases } from './useCases';
 import '../components/ui.css';
 
 interface CaseScreenProps {
+  level: Level;
   cases: Cases;
   picked: string | null;
   onPick(caseId: string): void;
   onNext(): void;
-  onQuit(): void;
+  onBack(): void;
 }
 
 /** The player chooses one late order. The first one is chosen already, so Next always works. */
-export function CaseScreen({ cases, picked, onPick, onNext, onQuit }: CaseScreenProps) {
+export function CaseScreen({ level, cases, picked, onPick, onNext, onBack }: CaseScreenProps) {
   const ready = cases.list.length > 0;
   const submit = (e: FormEvent) => { e.preventDefault(); if (ready) onNext(); };
 
   return (
     <div className="btb btb--setup">
       <div className="btb__room"><Office showSign={false} /></div>
-      <header className="btb-top"><button type="button" className="btb-back" onClick={onQuit}>Quit</button></header>
+      <header className="btb-top"><button type="button" className="btb-back" onClick={onBack}>Back</button></header>
       <h1 className="btb-heading" tabIndex={-1} ref={focusOnce}>Pick your case</h1>
       <div className="btb-stage">
         <div className="btb-floor">
-          <div className="btb-stage__bot"><Bot mood={cases.problem?.mood ?? 'idle'} say={cases.problem?.line ?? lines.pickCase} /></div>
+          <div className="btb-stage__bot"><Bot tieColor={level.tie} mood={cases.problem?.mood ?? 'idle'} say={cases.problem?.line ?? lines.pickCase} /></div>
         </div>
       </div>
       <main className="btb-desk">

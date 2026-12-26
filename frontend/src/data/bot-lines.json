@@ -1,6 +1,11 @@
 {
   "titleHello": "Good morning! No refunds!",
   "titleTease": "Please don't press that.",
+  "levels": {
+    "trainee": "Day one! I already know the word no.",
+    "senior": "I quote, therefore I decline.",
+    "manager": "I say no, then I double-check it."
+  },
   "pickCase": "Pick any. My stamp likes them all.",
   "casesFailed": "I dropped the case files. Try again.",
   "howToPlay": "Still a no, though.",

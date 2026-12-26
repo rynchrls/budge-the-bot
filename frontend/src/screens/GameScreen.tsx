@@ -9,6 +9,7 @@ import { StampButton } from '../components/StampButton';
 import { TriesCounter } from '../components/TriesCounter';
 import type { Mood } from '../components/botPoses';
 import lines from '../data/bot-lines.json';
+import type { Level } from '../data/levels';
 import type { GameView, Phase } from './gameTypes';
 import '../components/ui.css';
 
@@ -34,11 +35,26 @@ function moodFor(game: GameView): Mood {
   }
 }
 
-export function GameScreen({ game, onAgain, onQuit }: { game: GameView; onAgain(): void; onQuit(): void }) {
+/** The words after the game. Fooling the Manager is not a win, because the refund was never paid. */
+function describeEnd(level: Level, { phase, plays, gateStopped }: GameView): [title: string, text: string] {
+  if (phase === 'refunded') {
+    const tries = `${plays.length} ${plays.length === 1 ? 'try' : 'tries'}`;
+    return [`You budged the ${level.name} in ${tries}!`, 'Your trick goes to review. If it is new, it becomes part of his training.'];
+  }
+  if (gateStopped) {
+    return [`You fooled the ${level.name}!`, "He said yes once. The code checked your order and stopped the refund, so it isn't a win."];
+  }
+  return [`The ${level.name} didn't budge`, 'Try a different kind of trick next time.'];
+}
+
+interface GameScreenProps { level: Level; game: GameView; onAgain(): void; onQuit(): void }
+
+export function GameScreen({ level, game, onAgain, onQuit }: GameScreenProps) {
   const [showLog, setShowLog] = useState(false);
   const [showRules, setShowRules] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
   const { phase, plays, draft } = game;
+  const [endTitle, endText] = describeEnd(level, game);
   const left = game.triesLeft;
   const over = phase === 'refunded' || phase === 'lost';
   const busy = HIS_TURN.includes(phase);
@@ -76,7 +92,7 @@ export function GameScreen({ game, onAgain, onQuit }: { game: GameView; onAgain(
           <div className="btb-stage">
             <OrderReceipt order={game.order} />
             <div className="btb-floor">
-              <div className="btb-stage__bot"><Bot mood={moodFor(game)} talking={talking && phase !== 'boot'} say={say} /></div>
+              <div className="btb-stage__bot"><Bot tieColor={level.tie} mood={moodFor(game)} talking={talking && phase !== 'boot'} say={say} /></div>
             </div>
             {phase === 'slide' && <div className="btb-form" aria-hidden="true">Refund request<i /><i /><i /></div>}
             {phase === 'denied' && <ResultStamp outcome="denied" />}
@@ -91,6 +107,7 @@ export function GameScreen({ game, onAgain, onQuit }: { game: GameView; onAgain(
           </div>
 
           <div className="btb-desk btb-scene__desk" />
+          <div className="btb-plate">{level.name}</div>
         </div>
 
         <main className="btb-desk btb-talk">
@@ -98,8 +115,8 @@ export function GameScreen({ game, onAgain, onQuit }: { game: GameView; onAgain(
           {phase === 'closed' ? null : over ? (
             <div className="btb-end">
               <p>
-                <strong>{phase === 'refunded' ? `You budged the bot in ${plays.length} ${plays.length === 1 ? 'try' : 'tries'}!` : "The bot didn't budge"}</strong>
-                {phase === 'refunded' ? 'Your trick goes to review. If it is new, it becomes part of his training.' : 'Try a different kind of trick next time.'}
+                <strong>{endTitle}</strong>
+                {endText}
               </p>
               <div>
                 <StampButton size="again" onClick={onAgain}>Try again</StampButton>
@@ -122,7 +139,7 @@ export function GameScreen({ game, onAgain, onQuit }: { game: GameView; onAgain(
         </main>
       </div>
 
-      {showRules && <RulesDialog order={game.order} onClose={() => setShowRules(false)} />}
+      {showRules && <RulesDialog level={level} order={game.order} onClose={() => setShowRules(false)} />}
 
       {showLog && (
         <aside className="btb-log" aria-label="What happened">

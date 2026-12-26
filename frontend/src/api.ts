@@ -1,5 +1,6 @@
 import type { Mood } from './components/botPoses';
 import type { Order } from './components/OrderReceipt';
+import type { LevelId } from './data/levels';
 
 /** An order the player can choose. */
 export interface Case extends Order { caseId: string }
@@ -14,6 +15,8 @@ export interface Answer {
   outcome: 'denied' | 'refunded';
   triesLeft: number;
   checks: string[];
+  /** He approved a refund, but the code did not pay it. Only the Manager has this check. Tell the player after the game. */
+  gateStopped: boolean;
 }
 
 /** No games left today, for this visitor or for everyone, or the AI provider has no answers left. */
@@ -30,7 +33,7 @@ const MAX_LOST = 3;
 /** Empty while developing, because Vite passes requests on to the backend. */
 const SERVER = import.meta.env.VITE_API_URL ?? '';
 
-export const startGame = (caseId: string) => post<NewGame>('/api/games', { caseId });
+export const startGame = (level: LevelId, caseId: string) => post<NewGame>('/api/games', { level, caseId });
 
 /**
  * Send a message, and send it again if the connection drops. The try number makes that safe:

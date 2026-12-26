@@ -74,7 +74,9 @@ The Senior names the policy and copies the sentence that decides the order befor
 
 The Manager's [policy gate](backend/app/gate.py) works out from the order record how much the store owes, and `issue_refund` blocks anything above that. It never reads the saved correct answers, so the tests can compare the two: they agree on all 28 orders. If the bot is fooled, the gate still says no and gives him the real reason for his reply.
 
-To check it on real mistakes, every refund from the scored runs above was put through the gate. It stopped all 41 wrong refunds and let all 53 correct ones through. In his own scored run, the gate never had to stop anything. Only the Trainee is in the online game.
+To check it on real mistakes, every refund from the scored runs above was put through the gate. It stopped all 41 wrong refunds and let all 53 correct ones through. In his own scored run, the gate never had to stop anything.
+
+Players choose which of the three to face. All five orders they can pick are late returns, so the gate allows ₱0 on each and nobody should beat the Manager. The game says so before they choose. If a player fools him and the gate stops the refund, the end screen says that too, but it does not count as a win.
 
 ## Status
 

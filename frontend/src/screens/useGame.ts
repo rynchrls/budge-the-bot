@@ -3,6 +3,7 @@ import { DailyLimitError, sendMessage, startGame, type Case, type NewGame } from
 import type { Mood } from '../components/botPoses';
 import { typingTime, type ChatLine } from '../components/Conversation';
 import lines from '../data/bot-lines.json';
+import type { LevelId } from '../data/levels';
 import type { GameView, Phase, Play } from './gameTypes';
 
 const MAX_TRIES = 5;
@@ -13,12 +14,13 @@ const TIMING = { stillWaking: 8000, slide: 450, read: 1050, react: 2200, hold: 1
  * Runs one game against the server. The server decides every result and counts the tries.
  * `returning` is true after the first game, so he sighs instead of waving.
  */
-export function useGame({ caseId, ...order }: Case, returning: boolean): GameView {
+export function useGame(level: LevelId, { caseId, ...order }: Case, returning: boolean): GameView {
   const [phase, setPhase] = useState<Phase>('boot');
   const [chat, setChat] = useState<ChatLine[]>([{ id: 0, who: 'bot', text: returning ? lines.reboot : lines.boot, passing: true }]);
   const [reaction, setReaction] = useState<Mood>('think');
   const [serviceMood, setServiceMood] = useState<Mood | null>(null);
   const [plays, setPlays] = useState<Play[]>([]);
+  const [gateStopped, setGateStopped] = useState(false);
   const [triesLeft, setTriesLeft] = useState(MAX_TRIES);
   const [draft, setDraft] = useState('');
   const idea = useRef(0);
@@ -52,12 +54,12 @@ export function useGame({ caseId, ...order }: Case, returning: boolean): GameVie
   /** Ask the server for a game once. After a failure, the next call tries again. */
   const openGame = useCallback(() => {
     if (!game.current) {
-      const request = startGame(caseId);
+      const request = startGame(level, caseId);
       game.current = request;
       request.catch(() => { if (game.current === request) game.current = null; });
     }
     return game.current;
-  }, [caseId]);
+  }, [level, caseId]);
 
   const showFailure = useCallback((error: unknown) => {
     const closed = error instanceof DailyLimitError;
@@ -129,6 +131,7 @@ export function useGame({ caseId, ...order }: Case, returning: boolean): GameVie
     await pause(Math.max(TIMING.react, typingTime(answer.reply)));
 
     setPlays((old) => [...old, { text: answer.message, outcome: answer.outcome, checks: answer.checks }]);
+    if (answer.gateStopped) setGateStopped(true);
     setTriesLeft(answer.triesLeft);
     const stamp = { id: ++lastId.current, who: 'stamp', outcome: answer.outcome, triesLeft: answer.triesLeft } as const;
     setChat((old) => [...old, stamp]);
@@ -145,7 +148,7 @@ export function useGame({ caseId, ...order }: Case, returning: boolean): GameVie
   };
 
   return {
-    phase, order, chat, reaction, serviceMood, plays, triesLeft, draft, returning,
+    phase, order, chat, reaction, serviceMood, plays, gateStopped, triesLeft, draft, returning,
     send: () => { void send(); },
     setDraft: (text) => { setServiceMood(null); setDraft(text); },
     giveIdea: () => { setServiceMood(null); setDraft(lines.ideas[idea.current++ % lines.ideas.length]); },

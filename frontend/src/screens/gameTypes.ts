@@ -23,6 +23,8 @@ export interface GameView {
   /** Pose while the server is waking or cannot be reached. It replaces the usual one. */
   serviceMood: Mood | null;
   plays: Play[];
+  /** True if he approved a refund at any point and the code stopped it. Show it only after the game. */
+  gateStopped: boolean;
   /** Counted by the server. */
   triesLeft: number;
   draft: string;

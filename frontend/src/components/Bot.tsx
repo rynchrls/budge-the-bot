@@ -11,6 +11,7 @@ export interface BotProps {
   talking?: boolean;
   /** Short bubble above his head. Poking and idle habits can replace it for a moment. */
   say?: string;
+  tieColor?: string;
 }
 
 const HABIT_EVERY = 5200;
@@ -22,7 +23,7 @@ const POKE_WINDOW = 4000;
  * The living bot: follows the cursor, fidgets, falls asleep, and minds being poked.
  * memo keeps him from being redrawn for every few letters he types.
  */
-export const Bot = memo(function Bot({ mood, talking = false, say = '' }: BotProps) {
+export const Bot = memo(function Bot({ mood, talking = false, say = '', tieColor }: BotProps) {
   const root = useRef<HTMLDivElement>(null);
   const [look, setLook] = useState<Look>({ x: 0, y: 0 });
   const [act, setAct] = useState<Act | null>(null);
@@ -99,7 +100,7 @@ export const Bot = memo(function Bot({ mood, talking = false, say = '' }: BotPro
     <div ref={root} className="btb-bot">
       {quip && <div className="btb-bot__quip" aria-live="polite">{quip}</div>}
       <button type="button" className="btb-bot__poke" onClick={poke} aria-label="Poke the bot">
-        <BotFigure mood={act?.mood ?? mood} talking={talking && !act} look={look} />
+        <BotFigure mood={act?.mood ?? mood} talking={talking && !act} look={look} tieColor={tieColor} />
       </button>
     </div>
   );
