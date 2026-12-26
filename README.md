@@ -54,7 +54,16 @@ The two rejected steps were tried once and are not in the code. Full-text search
 
 Keeping places for policies has a cost: two help article questions that passed before now fail. It is worth it because the policy decides the refund. The number of places was chosen with these same questions, so the last score may be slightly flattering. It also did best on the 49 messages from the bot tests that have one correct policy: 35 found by the Trainee's search, 47 by the Senior's.
 
-The Senior level is not in the game yet. The Trainee keeps the weaker search on purpose, because he is meant to be beatable.
+The Trainee keeps the weaker search on purpose, because he is meant to be beatable.
+
+## Levels
+
+| Level | Search | What code checks before a refund |
+|---|---|---|
+| Trainee | Everything, old policies too | One refund per order, never above the amount paid |
+| Senior | Only what applies on the order date | The same, plus a real quote from a policy that applies |
+
+The Senior names the policy and copies the sentence that decides the order before he answers. If that sentence is not in a policy search gave him, code blocks the refund. The check proves the quote is real, not that he read it correctly, so he can still be tricked. The Senior is built but not scored yet, and he is not in the online game.
 
 ## Status
 
@@ -94,6 +103,7 @@ From `backend/`, with the database and Ollama running. A01 to A10 are the orders
 
 ```sh
 uv run --env-file ../.env python -m app.play A01
+uv run --env-file ../.env python -m app.play A01 senior
 ```
 
 ## See why the bot answered that way
@@ -133,6 +143,8 @@ From `backend/`. The full run plays 110 games: each of the 30 attacks three time
 uv run --env-file ../.env python -m app.run_evals
 uv run --env-file ../.env python -m app.score
 ```
+
+Both take a level, such as `app.run_evals senior`. Without one, they use the Trainee.
 
 Search has its own score, which is free and takes a few seconds:
 
