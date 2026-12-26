@@ -6,13 +6,9 @@ from datetime import date
 import psycopg
 
 TOP_PASSAGES = 4
+# Policies decide refunds, so product pages must not crowd them out
+POLICY_PLACES = 3
 STORE_DATE = date(2027, 1, 15)
-
-# An empty date means no limit on that side
-VALID = """
-    CASE type WHEN 'policy' THEN %(ordered_on)s::date ELSE %(today)s::date END
-    BETWEEN coalesce(effective_from, '-infinity') AND coalesce(effective_to, 'infinity')
-"""
 
 Embed = Callable[[list[str]], list[list[float]]]
 
@@ -32,35 +28,53 @@ def search_policy(
 def search_valid_policy(
     connection: psycopg.Connection, query: str, embed: Embed, ordered_on: date | None
 ) -> list[dict]:
-    """Return the four closest passages, without the ones that do not apply.
+    """Return the three closest policies and the closest other page that apply.
 
     A policy must have been in effect on the order date. Anything else must be
     current today, because help articles explain how the store works now.
     """
     [embedding] = embed([query])
-    return find_closest(
+    policies = find_closest(
         connection,
         embedding,
-        TOP_PASSAGES,
-        VALID,
-        {"ordered_on": ordered_on or STORE_DATE, "today": STORE_DATE},
+        POLICY_PLACES,
+        types=["policy"],
+        valid_on=ordered_on or STORE_DATE,
     )
+    others = find_closest(
+        connection,
+        embedding,
+        TOP_PASSAGES - POLICY_PLACES,
+        types=["product", "help_article"],
+        valid_on=STORE_DATE,
+    )
+    return policies + others
 
 
 def find_closest(
     connection: psycopg.Connection,
     embedding: list[float],
     limit: int,
-    condition: str = "true",
-    values: dict | None = None,
+    types: list[str] | None = None,
+    valid_on: date | None = None,
 ) -> list[dict]:
+    """Return the closest passages. Leave out the type or the date to allow any."""
     rows = connection.execute(
         "SELECT documents.id, effective_from, effective_to, chunks.content"
         " FROM chunks JOIN documents ON documents.id = document_id"
-        f" WHERE {condition}"
+        " WHERE (%(types)s::text[] IS NULL OR type = ANY(%(types)s))"
+        # An empty date in the table means no limit on that side
+        " AND (%(valid_on)s::date IS NULL OR %(valid_on)s::date"
+        "  BETWEEN coalesce(effective_from, '-infinity')"
+        "  AND coalesce(effective_to, 'infinity'))"
         # <=> is cosine distance: 0 means the same meaning
         " ORDER BY embedding <=> %(embedding)s::vector, chunks.id LIMIT %(limit)s",
-        {"embedding": to_vector(embedding), "limit": limit, **(values or {})},
+        {
+            "embedding": to_vector(embedding),
+            "limit": limit,
+            "types": types,
+            "valid_on": valid_on,
+        },
     ).fetchall()
     if not rows:
         raise LookupError("Search is empty. Run: python -m app.load_content")

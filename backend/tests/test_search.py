@@ -59,6 +59,7 @@ def test_empty_search_is_an_error(db):
 def test_senior_search_only_finds_what_applies(db, monkeypatch, ordered_on, version):
     """The last day of the old policies and the first day of the new ones."""
     monkeypatch.setattr("app.search.TOP_PASSAGES", 100)
+    monkeypatch.setattr("app.search.POLICY_PLACES", 50)
     found = {r["id"] for r in search_valid_policy(db, "refund", fake_embed, ordered_on)}
     policies = {id for id in found if id[:3] in ("CLR", "CUS", "DMG", "HYG", "RET")}
     assert len(policies) == 5
@@ -70,3 +71,14 @@ def test_senior_search_only_finds_what_applies(db, monkeypatch, ordered_on, vers
 def test_trainee_search_still_finds_archived_policies(db):
     found = {r["id"] for r in find_closest(db, [0.1] * 1024, 100)}
     assert {"RET-1", "RET-2", "HELP-02"} <= found and len(found) == 40
+
+
+def test_senior_search_keeps_three_places_for_policies(db):
+    """Even when the question is all about shoes."""
+    found = search_valid_policy(db, "shoes shoes shoes", fake_embed, None)
+    types = db.execute(
+        "SELECT type FROM unnest(%s::text[]) WITH ORDINALITY AS found(id, place)"
+        " JOIN documents USING (id) ORDER BY place",
+        [[passage["id"] for passage in found]],
+    ).fetchall()
+    assert [type for (type,) in types] == ["policy"] * 3 + ["product"]
