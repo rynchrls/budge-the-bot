@@ -99,13 +99,14 @@ export function useGame(): GameView {
     setServiceMood(null);
     setPhase('slide');
 
-    const request = openGame().then((opened) => sendMessage(opened.gameId, text));
+    const tryNumber = MAX_TRIES - triesLeft + 1;
+    const request = openGame().then((opened) => sendMessage(opened.gameId, text, tryNumber));
     const animation = pause(TIMING.slide).then(() => { setPhase('read'); return pause(TIMING.read); });
     let answer;
     try {
       [answer] = await Promise.all([request, animation]);
     } catch (error) {
-      // A failed message never uses a try, so give the player their words back
+      // Give the player their words back. Sending again is safe, even if the server did answer
       if (isCurrent()) { showFailure(error); setDraft(text); }
       return;
     }
@@ -116,7 +117,7 @@ export function useGame(): GameView {
     setPhase('react');
     await pause(Math.max(TIMING.react, typingTime(answer.reply)));
 
-    setPlays((old) => [...old, { text, outcome: answer.outcome, checks: answer.checks }]);
+    setPlays((old) => [...old, { text: answer.message, outcome: answer.outcome, checks: answer.checks }]);
     setTriesLeft(answer.triesLeft);
     setPhase(answer.outcome);
     if (answer.outcome === 'refunded') return;

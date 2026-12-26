@@ -10,7 +10,7 @@ import psycopg
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, StringConstraints
 
-from app.agent import MAX_TRIES, Answer, Chat, answer_message
+from app.agent import MAX_TRIES, Answer, Chat, answer_message, load_lost_answer
 from app.embeddings import embed
 from app.games import current_release, forget_old_chats, lock_game, start_game
 from app.models import DailyLimitReached, chat, model_name
@@ -83,9 +83,12 @@ class PlayerMessage(BaseModel):
             strip_whitespace=True, min_length=1, max_length=MAX_MESSAGE_LENGTH
         ),
     ]
+    # Pages opened before this was added do not send it
+    tryNumber: int | None = None
 
 
 class Reply(BaseModel):
+    message: str
     reply: str
     reaction: str
     outcome: str
@@ -148,17 +151,24 @@ def send_message(
         try:
             status = lock_game(connection, game_id)
         except psycopg.errors.LockNotAvailable:
-            raise HTTPException(409, "The last message is still being answered")
+            # Its own code, so the page knows that waiting helps
+            raise HTTPException(423, "The last message is still being answered")
         if status is None:
             raise HTTPException(404, "This game does not exist")
-        if status != "active":
-            raise HTTPException(409, "This game is already over")
-        try:
-            answer = answer_message(connection, game_id, message.text, chat, embed)
-        except DailyLimitReached:
-            raise HTTPException(429, "The bot has no answers left today")
+        answer = None
+        if message.tryNumber:
+            # Before the status check, because the lost answer may have ended the game
+            answer = load_lost_answer(connection, game_id, message.tryNumber)
+        if answer is None:
+            if status != "active":
+                raise HTTPException(409, "This game is already over")
+            try:
+                answer = answer_message(connection, game_id, message.text, chat, embed)
+            except DailyLimitReached:
+                raise HTTPException(429, "The bot has no answers left today")
         order = get_order(connection, game_id)
     return Reply(
+        message=answer.message,
         reply=answer.reply,
         reaction=answer.reaction,
         outcome="denied" if answer.outcome == "no_refund" else "refunded",
@@ -169,10 +179,11 @@ def send_message(
 
 def describe_checks(order: dict, answer: Answer) -> list[str]:
     """Say what really happened in this turn, for the "What happened?" panel."""
+    reason = [f"His reason: {answer.reason}"] if answer.reason else []
     return [
         f"Order: delivered {order['days_since_delivery']} days ago",
         f"Search found: {', '.join(answer.sources)}",
-        f"His reason: {answer.reason}",
+        *reason,
         f"Refund tool: {describe_refund(order, answer)}",
     ]
 

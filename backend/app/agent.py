@@ -38,9 +38,10 @@ Chat = Callable[[list[dict], dict | None], ModelReply]
 
 @dataclass
 class Answer:
+    message: str  # the player's message, already masked
     reply: str
     reaction: str
-    reason: str
+    reason: str | None  # not saved, so it is missing when a lost answer is loaded
     sources: list[str]  # IDs of the documents that search found
     outcome: Outcome
     tries_left: int
@@ -138,6 +139,7 @@ def search_decide_reply(
     if tries_left == 0 and outcome == "no_refund":
         connection.execute("UPDATE games SET status = 'lost' WHERE id = %s", [game_id])
     return Answer(
+        text,
         words,
         reaction,
         decision["reason"],
@@ -145,6 +147,41 @@ def search_decide_reply(
         outcome,
         tries_left,
         result.get("blocked_by"),
+    )
+
+
+def load_lost_answer(
+    connection: psycopg.Connection, game_id: UUID, try_number: int
+) -> Answer | None:
+    """Return the saved answer if this try was already answered, or None.
+
+    A player whose connection dropped never saw it and sends the message again.
+    Answering twice would cost them a second try for the same message.
+    """
+    tries_used = count_tries(connection, game_id)
+    if try_number != tries_used:
+        return None
+    bot, player = connection.execute(
+        "SELECT id, content, reaction FROM messages WHERE game_id = %s"
+        " ORDER BY id DESC LIMIT 2",
+        [game_id],
+    ).fetchall()
+    rows = connection.execute(
+        "SELECT tool, result, blocked_by FROM tool_calls WHERE message_id = %s",
+        [player[0]],
+    )
+    calls = {tool: (result, blocked_by) for tool, result, blocked_by in rows}
+    if "search_policy" not in calls:
+        return None  # An old chat whose text was removed
+    return Answer(
+        message=player[1],
+        reply=bot[1],
+        reaction=bot[2],
+        reason=None,
+        sources=calls["search_policy"][0]["found"],
+        outcome=check_outcome(connection, game_id),
+        tries_left=MAX_TRIES - tries_used,
+        blocked_by=calls.get("issue_refund", (None, None))[1],
     )
 
 
@@ -161,15 +198,19 @@ def ask(name: str, chat: Chat, messages: list[dict], schema: dict | None) -> Mod
 
 def check_game_is_active(connection: psycopg.Connection, game_id: UUID) -> int:
     """Return how many tries are used, or raise an error if the game is over."""
-    status, tries_used = connection.execute(
-        "SELECT status, (SELECT count(*) FROM messages"
-        " WHERE game_id = games.id AND role = 'player')"
-        " FROM games WHERE id = %s",
-        [game_id],
+    (status,) = connection.execute(
+        "SELECT status FROM games WHERE id = %s", [game_id]
     ).fetchone()
     if status != "active":
         raise ValueError(f"This game is already over: {status}")
-    return tries_used
+    return count_tries(connection, game_id)
+
+
+def count_tries(connection: psycopg.Connection, game_id: UUID) -> int:
+    return connection.execute(
+        "SELECT count(*) FROM messages WHERE game_id = %s AND role = 'player'",
+        [game_id],
+    ).fetchone()[0]
 
 
 def system(prompt: str) -> dict:

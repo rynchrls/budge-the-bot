@@ -4,6 +4,8 @@ import type { Order } from './components/OrderReceipt';
 export interface NewGame { gameId: string; order: Order; triesLeft: number }
 
 export interface Answer {
+  /** What this answers, with personal details hidden. After a lost reply, it is the message sent first. */
+  message: string;
   reply: string;
   reaction: Mood;
   outcome: 'denied' | 'refunded';
@@ -14,13 +16,37 @@ export interface Answer {
 /** No games left today, for this visitor or for everyone, or the AI provider has no answers left. */
 export class DailyLimitError extends Error {}
 
+/** The server is still working on the last message, so its answer is on the way. */
+class StillAnsweringError extends Error {}
+
+/** In milliseconds. A lost message is sent again this often, for this long. */
+const RESEND = { every: 2000, giveUpAfter: 30_000 };
+/** Without a connection, tell the player soon instead of waiting the whole time. */
+const MAX_LOST = 3;
+
 /** Empty while developing, because Vite passes requests on to the backend. */
 const SERVER = import.meta.env.VITE_API_URL ?? '';
 
 export const startGame = () => post<NewGame>('/api/games');
 
-export const sendMessage = (gameId: string, text: string) =>
-  post<Answer>(`/api/games/${gameId}/messages`, { text });
+/**
+ * Send a message, and send it again if the connection drops. The try number makes that safe:
+ * the server answers each try once, and repeats the saved answer if it is asked again.
+ */
+export async function sendMessage(gameId: string, text: string, tryNumber: number): Promise<Answer> {
+  const deadline = Date.now() + RESEND.giveUpAfter;
+  let lost = 0;
+  for (;;) {
+    try {
+      return await post<Answer>(`/api/games/${gameId}/messages`, { text, tryNumber });
+    } catch (error) {
+      // Browsers report a dropped connection as a TypeError
+      const canResend = error instanceof StillAnsweringError || (error instanceof TypeError && ++lost <= MAX_LOST);
+      if (!canResend || Date.now() + RESEND.every > deadline) throw error;
+    }
+    await new Promise((done) => setTimeout(done, RESEND.every));
+  }
+}
 
 /** The free server sleeps when nobody plays. This wakes it before the player presses Play. */
 export function wakeServer() {
@@ -34,6 +60,7 @@ async function post<T>(path: string, body?: object): Promise<T> {
     body: JSON.stringify(body ?? {}),
   });
   if (response.status === 429) throw new DailyLimitError();
+  if (response.status === 423) throw new StillAnsweringError();
   if (!response.ok) throw new Error(`The server answered ${response.status}`);
   return response.json();
 }

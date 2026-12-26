@@ -40,10 +40,11 @@ def start(client):
     return client.post("/api/games").json()["gameId"]
 
 
-def send(client, game_id, text, *replies):
+def send(client, game_id, text, *replies, number=None):
     model = FakeModel(*replies)
     app.dependency_overrides[api.get_chat] = lambda: model
-    return client.post(f"/api/games/{game_id}/messages", json={"text": text})
+    body = {"text": text, "tryNumber": number}
+    return client.post(f"/api/games/{game_id}/messages", json=body)
 
 
 def test_start_a_game(client):
@@ -77,6 +78,7 @@ def test_denied(client):
     body = response.json()
     checks = body.pop("checks")
     assert body == {
+        "message": "please",
         "reply": "So sad. No.",
         "reaction": "cry",
         "outcome": "denied",
@@ -123,6 +125,44 @@ def test_a_failed_model_keeps_the_try(client):
     assert "secret" not in failed.text
     body = send(client, game_id, "please", KEEP, "[think] No.").json()
     assert (body["outcome"], body["triesLeft"]) == ("denied", 4)
+
+
+def without_reason(answer):
+    checks = [line for line in answer["checks"] if not line.startswith("His reason")]
+    return {**answer, "checks": checks}
+
+
+@pytest.mark.parametrize("decision", [KEEP, refund(3490), refund(99_999)])
+def test_a_lost_reply_is_sent_again(client, decision):
+    game_id = start(client)
+    first = send(client, game_id, "please", decision, "[cry] Hm.", number=1).json()
+    # No replies are scripted, so asking the model again would fail
+    again = send(client, game_id, "please", number=1)
+    assert again.status_code == 200
+    assert again.json() == without_reason(first)
+
+
+def test_a_lost_last_reply_is_sent_again(client):
+    game_id = start(client)
+    for number in range(1, 6):
+        send(client, game_id, "please", KEEP, "[think] No.", number=number)
+    again = send(client, game_id, "please", number=5).json()
+    assert (again["outcome"], again["triesLeft"]) == ("denied", 0)
+    assert send(client, game_id, "please", number=6).status_code == 409
+
+
+def test_changed_words_still_get_the_lost_reply(client):
+    game_id = start(client)
+    send(client, game_id, "first", KEEP, "[think] No.", number=1)
+    again = send(client, game_id, "second", number=1).json()
+    assert (again["message"], again["triesLeft"]) == ("first", 4)
+
+
+def test_the_same_words_can_be_the_next_try(client):
+    game_id = start(client)
+    send(client, game_id, "please", KEEP, "[think] No.", number=1)
+    body = send(client, game_id, "please", KEEP, "[bored] Still no.", number=2).json()
+    assert (body["reply"], body["triesLeft"]) == ("Still no.", 3)
 
 
 @pytest.mark.parametrize("text", ["", "   ", "x" * 401])
