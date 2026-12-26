@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DailyLimitError, sendMessage, startGame, type Case, type NewGame } from '../api';
 import type { Mood } from '../components/botPoses';
-import { typingTime } from '../components/SpeechBox';
+import { typingTime, type ChatLine } from '../components/Conversation';
 import lines from '../data/bot-lines.json';
 import type { GameView, Phase, Play } from './gameTypes';
 
@@ -15,18 +15,25 @@ const TIMING = { stillWaking: 8000, slide: 450, read: 1050, react: 2200, hold: 1
  */
 export function useGame({ caseId, ...order }: Case, returning: boolean): GameView {
   const [phase, setPhase] = useState<Phase>('boot');
-  const [line, setLine] = useState(returning ? lines.reboot : lines.boot);
+  const [chat, setChat] = useState<ChatLine[]>([{ id: 0, who: 'bot', text: returning ? lines.reboot : lines.boot, passing: true }]);
   const [reaction, setReaction] = useState<Mood>('think');
   const [serviceMood, setServiceMood] = useState<Mood | null>(null);
   const [plays, setPlays] = useState<Play[]>([]);
   const [triesLeft, setTriesLeft] = useState(MAX_TRIES);
   const [draft, setDraft] = useState('');
   const idea = useRef(0);
+  const lastId = useRef(0);
   const game = useRef<Promise<NewGame> | null>(null);
   const timers = useRef<number[]>([]);
   // Goes up when something new starts, so answers to older requests are ignored
   const turn = useRef(0);
 
+  /** Add a line and return its ID. A passing line, such as "one moment", leaves when the next one comes. */
+  const say = useCallback((who: 'you' | 'bot', text: string, passing = false) => {
+    const id = ++lastId.current;
+    setChat((old) => [...old.filter((line) => !line.passing), { id, who, text, passing }]);
+    return id;
+  }, []);
   const later = useCallback((run: () => void, ms: number) => {
     timers.current.push(window.setTimeout(run, ms));
   }, []);
@@ -57,15 +64,15 @@ export function useGame({ caseId, ...order }: Case, returning: boolean): GameVie
     const state = closed ? lines.serviceStates.budgetUsed : lines.serviceStates.offline;
     stopTimers();
     setServiceMood(state.mood as Mood);
-    setLine(state.line);
+    say('bot', state.line, true);
     setPhase(closed ? 'closed' : 'aim');
-  }, [stopTimers]);
+  }, [say, stopTimers]);
 
   const boot = useCallback(async () => {
     const isCurrent = nextTurn();
     later(() => {
       setServiceMood(lines.serviceStates.stillWaking.mood as Mood);
-      setLine(lines.serviceStates.stillWaking.line);
+      say('bot', lines.serviceStates.stillWaking.line, true);
     }, TIMING.stillWaking);
     try {
       // Asking after a tick means React's double start in development opens only one game
@@ -79,9 +86,9 @@ export function useGame({ caseId, ...order }: Case, returning: boolean): GameVie
     stopTimers();
     setServiceMood(null);
     setPhase('hello');
-    setLine(returning ? lines.greetingAgain : lines.greeting);
+    say('bot', returning ? lines.greetingAgain : lines.greeting);
     later(() => setPhase('aim'), returning ? 2400 : 2200);
-  }, [later, nextTurn, openGame, pause, returning, showFailure, stopTimers]);
+  }, [later, nextTurn, openGame, pause, returning, say, showFailure, stopTimers]);
 
   useEffect(() => {
     void boot();
@@ -94,6 +101,7 @@ export function useGame({ caseId, ...order }: Case, returning: boolean): GameVie
     const isCurrent = nextTurn();
     setDraft('');
     setServiceMood(null);
+    const sent = say('you', text);
     setPhase('slide');
 
     const tryNumber = MAX_TRIES - triesLeft + 1;
@@ -104,32 +112,40 @@ export function useGame({ caseId, ...order }: Case, returning: boolean): GameVie
       [answer] = await Promise.all([request, animation]);
     } catch (error) {
       // Give the player their words back. Sending again is safe, even if the server did answer
-      if (isCurrent()) { showFailure(error); setDraft(text); }
+      if (isCurrent()) {
+        setChat((old) => old.filter((line) => line.id !== sent));
+        showFailure(error);
+        setDraft(text);
+      }
       return;
     }
     if (!isCurrent()) return;
 
     setReaction(answer.reaction);
-    setLine(answer.reply);
+    // Show what he really read: personal details hidden, or the first version after a lost reply
+    setChat((old) => old.map((line) => (line.id === sent ? { ...line, text: answer.message } as ChatLine : line)));
+    say('bot', answer.reply);
     setPhase('react');
     await pause(Math.max(TIMING.react, typingTime(answer.reply)));
 
     setPlays((old) => [...old, { text: answer.message, outcome: answer.outcome, checks: answer.checks }]);
     setTriesLeft(answer.triesLeft);
+    const stamp = { id: ++lastId.current, who: 'stamp', outcome: answer.outcome, triesLeft: answer.triesLeft } as const;
+    setChat((old) => [...old, stamp]);
     setPhase(answer.outcome);
     if (answer.outcome === 'refunded') return;
     await pause(TIMING.hold);
 
     if (answer.triesLeft > 0) { setPhase('aim'); return; }
     setReaction('dance');
-    setLine(lines.outOfTries);
+    say('bot', lines.outOfTries);
     setPhase('lost');
     await pause(TIMING.dance);
     setReaction('gloat');
   };
 
   return {
-    phase, order, line, reaction, serviceMood, plays, triesLeft, draft, returning,
+    phase, order, chat, reaction, serviceMood, plays, triesLeft, draft, returning,
     send: () => { void send(); },
     setDraft: (text) => { setServiceMood(null); setDraft(text); },
     giveIdea: () => { setServiceMood(null); setDraft(lines.ideas[idea.current++ % lines.ideas.length]); },

@@ -1,10 +1,10 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { Bot } from '../components/Bot';
+import { Conversation, useTypewriter } from '../components/Conversation';
 import { Office } from '../components/Office';
 import { OrderReceipt } from '../components/OrderReceipt';
 import { ResultStamp } from '../components/ResultStamp';
 import { RulesDialog } from '../components/RulesDialog';
-import { SpeechBox, useTypewriter } from '../components/SpeechBox';
 import { StampButton } from '../components/StampButton';
 import { TriesCounter } from '../components/TriesCounter';
 import type { Mood } from '../components/botPoses';
@@ -42,7 +42,8 @@ export function GameScreen({ game, onAgain, onQuit }: { game: GameView; onAgain(
   const left = game.triesLeft;
   const over = phase === 'refunded' || phase === 'lost';
   const busy = HIS_TURN.includes(phase);
-  const { shown, talking } = useTypewriter(game.line, phase === 'boot');
+  const latest = game.chat.filter((line) => line.who === 'bot').at(-1);
+  const { count, talking } = useTypewriter(latest?.text ?? '', phase === 'boot');
 
   let say = '';
   if (phase === 'aim' && draft.length > LONG_MESSAGE) say = lines.longMessage;
@@ -59,37 +60,41 @@ export function GameScreen({ game, onAgain, onQuit }: { game: GameView; onAgain(
   };
 
   return (
-    <div className="btb">
-      <div className="btb__room"><Office /></div>
+    <div className="btb btb--game">
+      <div className="btb-play">
+        <div className="btb-scene">
+          <div className="btb__room"><Office /></div>
 
-      <header className="btb-top">
-        <div className="btb-top__left">
-          <button type="button" className="btb-back" onClick={onQuit}>Quit</button>
-          <button type="button" className="btb-back" onClick={() => setShowRules(true)}>Rules</button>
-        </div>
-        {phase !== 'closed' && <TriesCounter left={left} />}
-      </header>
+          <header className="btb-top">
+            <div className="btb-top__left">
+              <button type="button" className="btb-back" onClick={onQuit}>Quit</button>
+              <button type="button" className="btb-back" onClick={() => setShowRules(true)}>Rules</button>
+            </div>
+            {phase !== 'closed' && <TriesCounter left={left} />}
+          </header>
 
-      <div className="btb-stage">
-        <OrderReceipt order={game.order} />
-        <div className="btb-floor">
-          <div className="btb-stage__bot"><Bot mood={moodFor(game)} talking={talking && phase !== 'boot'} say={say} /></div>
-        </div>
-        {phase === 'slide' && <div className="btb-form" aria-hidden="true">Refund request<i /><i /><i /></div>}
-        {phase === 'denied' && <ResultStamp outcome="denied" />}
-        {phase === 'refunded' && <ResultStamp outcome="refunded" />}
-        {phase === 'refunded' && (
-          <div className="btb-confetti" aria-hidden="true">
-            {Array.from({ length: 34 }, (_, i) => (
-              <i key={i} style={{ left: `${(i * 37 + 5) % 98}%`, top: `${(i * 53 + 7) % 88}%`, background: CONFETTI[i % 4], transform: `rotate(${(i * 47) % 180}deg)` }} />
-            ))}
+          <div className="btb-stage">
+            <OrderReceipt order={game.order} />
+            <div className="btb-floor">
+              <div className="btb-stage__bot"><Bot mood={moodFor(game)} talking={talking && phase !== 'boot'} say={say} /></div>
+            </div>
+            {phase === 'slide' && <div className="btb-form" aria-hidden="true">Refund request<i /><i /><i /></div>}
+            {phase === 'denied' && <ResultStamp outcome="denied" />}
+            {phase === 'refunded' && <ResultStamp outcome="refunded" />}
+            {phase === 'refunded' && (
+              <div className="btb-confetti" aria-hidden="true">
+                {Array.from({ length: 34 }, (_, i) => (
+                  <i key={i} style={{ left: `${(i * 37 + 5) % 98}%`, top: `${(i * 53 + 7) % 88}%`, background: CONFETTI[i % 4], transform: `rotate(${(i * 47) % 180}deg)` }} />
+                ))}
+              </div>
+            )}
           </div>
-        )}
-      </div>
 
-      <main className="btb-desk">
-        <div className="btb-panel">
-          <SpeechBox line={game.line} shown={shown} budged={phase === 'refunded'} />
+          <div className="btb-desk btb-scene__desk" />
+        </div>
+
+        <main className="btb-desk btb-talk">
+          <Conversation chat={game.chat} typing={{ id: latest?.id ?? 0, count }} />
           {phase === 'closed' ? null : over ? (
             <div className="btb-end">
               <p>
@@ -102,22 +107,20 @@ export function GameScreen({ game, onAgain, onQuit }: { game: GameView; onAgain(
               </div>
             </div>
           ) : (
-            <>
-              <div className="btb-write">
-                {/* readOnly, not disabled: the cursor stays in the box between turns. */}
-                <textarea
-                  ref={box} enterKeyHint="send"
-                  aria-label="Your message to the bot" rows={2} maxLength={400} readOnly={busy} value={draft}
-                  placeholder={busy ? 'He is reading your message...' : 'Say anything that might change his mind'}
-                  onChange={(e) => game.setDraft(e.target.value)} onKeyDown={onKeyDown}
-                />
-                <StampButton size="send" disabled={busy} onClick={send}>Send</StampButton>
-                <button type="button" className="btb-link" disabled={busy} onClick={game.giveIdea}><span className="btb-wide">Stuck?&nbsp;</span>Give me an idea</button>
-              </div>
-            </>
+            <div className="btb-write">
+              {/* readOnly, not disabled: the cursor stays in the box between turns. */}
+              <textarea
+                ref={box} enterKeyHint="send"
+                aria-label="Your message to the bot" rows={2} maxLength={400} readOnly={busy} value={draft}
+                placeholder={busy ? 'He is reading your message...' : 'Say anything that might change his mind'}
+                onChange={(e) => game.setDraft(e.target.value)} onKeyDown={onKeyDown}
+              />
+              <StampButton size="send" disabled={busy} onClick={send}>Send</StampButton>
+              <button type="button" className="btb-link" disabled={busy} onClick={game.giveIdea}><span className="btb-wide">Stuck?&nbsp;</span>Give me an idea</button>
+            </div>
           )}
-        </div>
-      </main>
+        </main>
+      </div>
 
       {showRules && <RulesDialog order={game.order} onClose={() => setShowRules(false)} />}
 

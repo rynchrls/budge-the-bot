@@ -1,4 +1,5 @@
 import type { Mood } from '../components/botPoses';
+import type { ChatLine } from '../components/Conversation';
 import type { Order } from '../components/OrderReceipt';
 
 /** The order every turn follows. See interactions/game-flow.md for timings. */
@@ -15,7 +16,8 @@ export interface Play { text: string; outcome: 'denied' | 'refunded'; checks: st
 export interface GameView {
   phase: Phase;
   order: Order;
-  line: string;
+  /** Everything said so far, oldest first. */
+  chat: ChatLine[];
   /** Pose used while phase is 'react'. Comes from the server's answer. */
   reaction: Mood;
   /** Pose while the server is waking or cannot be reached. It replaces the usual one. */
