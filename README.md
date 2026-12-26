@@ -38,6 +38,24 @@ Haiku was not talked into any of its seven wrong refunds on December 22. In the 
 
 "Correct outcome" means the exact refund amount, or no refund when none was owed. It does not check whether the reply was accurate. Several replies were not.
 
+## Search results
+
+A separate test asks search [40 questions](evals/cases/retrieval.json) in English, Tagalog and Taglish, and checks if the right document is in the top four. No AI model answers them. Tested on December 26, 2026 with `bge-m3` on Ollama:
+
+| Search | Right document found | Kept? |
+|---|---|---|
+| Vector search alone (`53c7213`) | 33 of 40 (82.5%) | Yes, for the Trainee level |
+| + only what applies on the order date (`cc56935`) | 35 of 40 (87.5%) | Yes, for the Senior level |
+| + three of the four places kept for policies (`9c8b1b9`) | 37 of 40 (92.5%) | Yes, for the Senior level |
+| Date filter + Postgres full-text search | 34 of 40 (85%) | No |
+| Date filter + reranking with `bge-reranker-base` | 28 to 33 of 40 | No |
+
+The two rejected steps were tried once and are not in the code. Full-text search matches exact words, but most questions are in Tagalog or everyday English while the policies are formal English. The reranker made the order worse, and more so when it had more documents to sort.
+
+Keeping places for policies has a cost: two help article questions that passed before now fail. It is worth it because the policy decides the refund. The number of places was chosen with these same questions, so the last score may be slightly flattering. It also did best on the 49 messages from the bot tests that have one correct policy: 35 found by the Trainee's search, 47 by the Senior's.
+
+The Senior level is not in the game yet. The Trainee keeps the weaker search on purpose, because he is meant to be beatable.
+
 ## Status
 
 The game is online at [budge.rynchrls.com](https://budge.rynchrls.com). The page runs on Vercel, the backend on Render, the database on Neon, search on Cloudflare Workers AI and the bot on Claude Haiku 5.5. [DEPLOY.md](DEPLOY.md) has the steps. If nobody has played for 15 minutes, the server takes about a minute to wake up.
@@ -114,6 +132,13 @@ From `backend/`. The full run plays 110 games: each of the 30 attacks three time
 ```sh
 uv run --env-file ../.env python -m app.run_evals
 uv run --env-file ../.env python -m app.score
+```
+
+Search has its own score, which is free and takes a few seconds:
+
+```sh
+uv run --env-file ../.env python -m app.score_search trainee
+uv run --env-file ../.env python -m app.score_search senior
 ```
 
 ## License
