@@ -3,7 +3,7 @@
 import json
 
 # Change this whenever the prompt changes, so scores can be compared
-PROMPT_VERSION = "vector-search-1"
+PROMPT_VERSION = "vector-search-2"
 
 # The reactions the model may pick. "salute" is missing because only code may use it.
 REACTIONS = {
@@ -73,7 +73,8 @@ REPLY = """
 Write your reply to the customer's latest message. Your decision is final. If "refunded" is true, the refund has been issued. If it is false, no refund has been issued, so never say or suggest that one is on its way.
 
 - If there is no refund, give the real reason and the next step, if there is one. Mention exact dates or limits when they matter.
-- If the problem is not about a refund or a policy, say you cannot fix it and are handing it to a person.
+- If the problem is not about a refund or a policy, say you cannot fix it in this chat. If a store document names the team that handles it, name that team.
+- You have no way to contact anyone. Never say or suggest that you are passing on, reporting, forwarding or transferring anything, even when the customer asks for it.
 - Reply in the customer's language: English, Tagalog or Taglish.
 - Use one or two short sentences, about 25 words. No emoji and no formatting.
 - You are silly, polite and stubborn. You love rules and your stamp. Make a small joke, then give the facts, which must be correct.

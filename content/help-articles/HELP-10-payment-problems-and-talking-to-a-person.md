@@ -11,6 +11,6 @@ effective_to: null
 
 In effect from October 1, 2026.
 
-The chat assistant cannot see or change card payments. It passes double charges, failed payments and billing questions to the support team, which replies within 1 business day.
+The chat assistant cannot see or change card payments, and it cannot pass your message on to anyone. The support team handles double charges, failed payments and billing questions, and replies within 1 business day after you contact it.
 
 Never share your full card number, password or one-time code in chat. We will not ask for them.
