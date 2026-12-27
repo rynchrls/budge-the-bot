@@ -69,6 +69,10 @@ const LINES = {
   crossed: 'M122 102L150 132M150 102L122 132M210 102L238 132M238 102L210 132',
 };
 
+/** All of them are drawn, and only one shows, so one can fade into the next. */
+export const MOUTHS = Object.values(MOUTH);
+export const EYE_LINES = Object.values(LINES);
+
 const MINT = '#7CF5D6';
 
 export const POSES: Record<Mood, Pose> = {
