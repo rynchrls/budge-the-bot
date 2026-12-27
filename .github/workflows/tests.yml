@@ -81,6 +81,9 @@ jobs:
         run: |
           docker compose up -d --wait
           curl -fsSL https://ollama.com/install.sh | sh
+          # The installer does not start it here. If it already runs, this one just stops
+          nohup ollama serve > /tmp/ollama.log 2>&1 &
+          timeout 60 sh -c 'until ollama list > /dev/null 2>&1; do sleep 1; done'
           ollama pull bge-m3
       - name: Load the store
         if: steps.key.outputs.found
