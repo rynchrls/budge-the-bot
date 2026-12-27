@@ -82,7 +82,7 @@ Players choose which of the three to face. All five orders they can pick are lat
 
 "Watch a replay" on the title screen plays three recorded test games, one message per press, with a note on why the bot paid or refused. They are real games with real replies, not scripts: the same fake branch manager beats the Trainee and fails against the Manager, and a made-up reference number in Taglish works on the second try. The date of each recording is on the screen.
 
-The recordings are part of the page, so they need no server and no AI model. The game offers one while the free server wakes up, which can take a minute, and when the daily games are used up. `app/export_replays.py` copies the games from the database and refuses any game played by a visitor. Tests check the recordings against the test cases and the refund records.
+The recordings are part of the page, so they need no server and no AI model. The game offers one while the free server wakes up, which can take a minute, and when the daily games are used up. `app/export_replays.py` copies the games from the database and refuses any game played by a visitor. The outcomes come from the refund records, and tests compare the recordings with the test cases.
 
 ## The tools run behind MCP
 
