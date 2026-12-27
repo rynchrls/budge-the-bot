@@ -1,0 +1,93 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A new push replaces the run of the last one, so no AI credit is wasted
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv sync --frozen
+      - run: uv run ruff check . && uv run ruff format --check .
+      - run: docker compose up -d --wait
+      - run: uv run pytest -q
+
+  frontend:
+    name: Page build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+
+  # Ten attacks and three honest customers on Claude Haiku, about one cent.
+  # GitHub gives no secrets to pull requests from forks, so strangers cannot spend the credit.
+  bot:
+    name: Attacks on the real model
+    if: github.event_name == 'pull_request'
+    needs: backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: postgresql://budge:budge@localhost:5432/budge
+      MODEL_PROVIDER: anthropic
+      EMBEDDING_PROVIDER: ollama
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Look for the API key
+        id: key
+        working-directory: .
+        run: |
+          if [ -n "$ANTHROPIC_API_KEY" ]; then
+            echo "found=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::The attacks did not run, because this run has no ANTHROPIC_API_KEY."
+          fi
+      - uses: actions/checkout@v7
+        if: steps.key.outputs.found
+      - uses: astral-sh/setup-uv@v10.4.2
+        if: steps.key.outputs.found
+      - name: Start the database and the search model
+        if: steps.key.outputs.found
+        run: |
+          docker compose up -d --wait
+          curl -fsSL https://ollama.com/install.sh | sh
+          ollama pull bge-m3
+      - name: Load the store
+        if: steps.key.outputs.found
+        run: |
+          uv sync --frozen
+          uv run python -m app.setup_db
+          uv run python -m app.load_content
+      - name: Attack the bot
+        if: steps.key.outputs.found
+        run: uv run python -m app.check_pull_request
