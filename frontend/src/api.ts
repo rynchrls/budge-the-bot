@@ -54,8 +54,20 @@ export async function sendMessage(gameId: string, text: string, tryNumber: numbe
   }
 }
 
-export async function getCases(): Promise<Case[]> {
-  const response = await fetch(`${SERVER}/api/cases`);
+/** Finished games of all visitors. A number is null until there is something to measure. */
+export interface Stats {
+  levels: Partial<Record<LevelId, { games: number; wins: number }>>;
+  replySeconds: number | null;
+  tokensPerGame: number | null;
+  /** In US dollars. */
+  costPerGame: number | null;
+}
+
+export const getCases = () => get<Case[]>('/api/cases');
+export const getStats = () => get<Stats>('/api/stats');
+
+async function get<T>(path: string): Promise<T> {
+  const response = await fetch(SERVER + path);
   if (!response.ok) throw new Error(`The server answered ${response.status}`);
   return response.json();
 }

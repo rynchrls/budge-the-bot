@@ -15,6 +15,7 @@ from app.embeddings import embed
 from app.games import current_release, forget_old_chats, lock_game, start_game
 from app.models import DailyLimitReached, chat, model_name
 from app.search import Embed
+from app.stats import count_results, measure_replies
 from app.tools import get_order
 from app.tracing import delete_traces
 from app.visitors import (
@@ -109,6 +110,24 @@ class Reply(BaseModel):
     checks: list[str]
     # The bot approved a refund, but the Manager's policy gate did not allow it
     gateStopped: bool
+
+
+class LevelStats(BaseModel):
+    games: int = 0
+    wins: int = 0
+
+
+class Stats(BaseModel):
+    levels: dict[str, LevelStats]
+    replySeconds: float | None
+    tokensPerGame: int | None
+    costPerGame: float | None  # in US dollars
+
+
+@router.get("/stats")
+def show_stats(connection: Connection) -> Stats:
+    """Count the finished games of all visitors, for the scoreboard. No text, no names."""
+    return Stats(levels=count_results(connection), **measure_replies(connection))
 
 
 @router.get("/cases")

@@ -44,7 +44,7 @@
 .btb-title__tagline { font-size: 23px; line-height: 1.35; font-weight: 900; }
 .btb-title__note { font-size: 16px; line-height: 1.4; }
 .btb-title__panel .btb-stamp { margin: 4px 0 14px; }
-.btb-title__links { display: flex; gap: 12px; }
+.btb-title__links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 12px; white-space: nowrap; }
 
 /* ---- Game screen ---- */
 .btb-top { position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px 0; }
@@ -181,7 +181,8 @@
   .btb-title__note { font-size: 15px; line-height: 1.35; }
   .btb-title__panel .btb-stamp { margin: 2px 0 10px; }
   .btb-stamp--play { font-size: 42px; padding: 18px 56px 17px; }
-  .btb-title__links:empty { display: none; }
+  .btb-title__links { gap: 0 4px; }
+  .btb-title__links .btb-link { padding: 4px 8px; font-size: 16px; }
 
   .btb-top { padding: 10px 12px 0; }
   .btb-back { font-size: 18px; padding: 8px 14px; }
@@ -279,6 +280,54 @@
 @media (max-width: 340px) and (max-height: 599px) {
   .btb .btb-sheet li { grid-template-columns: minmax(0, 1fr); padding: 4px 11px; }
   .btb .btb-sheet__picture { display: none; }
+}
+
+/* ---- Scoreboard: the only screen that scrolls ---- */
+.btb-board { background: var(--btb-wall-low); color: var(--btb-paper); }
+.btb-board__inside { width: 100%; max-width: 1168px; margin: 0 auto; padding: 22px 24px 48px; }
+.btb-board__top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px; margin-bottom: 26px; }
+.btb-board__top .btb-heading { margin: 0; }
+.btb-board__top .btb-back { justify-self: start; }
+.btb-board__top .btb-stamp { justify-self: end; margin-bottom: 6px; }
+.btb-board p { margin: 0; font-size: 18px; line-height: 1.45; }
+.btb-board section { margin-bottom: 30px; }
+.btb-board h2, .btb-board h3 { margin: 0; font-family: var(--btb-font-display); font-weight: 400; line-height: 1.1; }
+.btb-board h2 { margin-bottom: 8px; font-size: 34px; }
+.btb-board h3 { font-size: 24px; }
+.btb-board a { color: inherit; }
+.btb-board .btb-link { font-size: inherit; padding: 4px 6px; }
+.btb-board :focus-visible { outline-color: var(--btb-paper); }
+.btb-board__live { min-height: 236px; padding: 24px 30px 26px; border-radius: 26px; background: var(--btb-ink); }
+.btb-board__totals { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 40px; margin: 16px 0; }
+.btb-board__totals p { display: flex; align-items: center; gap: 20px; line-height: 1.25; }
+.btb-board__totals strong { font-family: var(--btb-font-display); font-weight: 400; font-size: 104px; line-height: 0.9; color: var(--btb-bot-screen); }
+.btb-board__totals p + p strong { color: var(--btb-bot); }
+.btb-board__totals span { max-width: 9em; font-size: 20px; }
+.btb-board__cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin: 16px 0 12px; padding: 0; list-style: none; }
+.btb-board__cards li { padding: 20px 22px; border-radius: 20px; background: var(--btb-paper); color: var(--btb-ink); font-size: 17px; line-height: 1.45; }
+.btb-board__cards li h3 { margin-bottom: 6px; }
+.btb-board__level { padding: 20px 22px; border-radius: 20px; background: var(--btb-ink); }
+.btb-board .btb-board__level p { font-size: 16px; }
+.btb-board__level p > b { font-weight: inherit; white-space: nowrap; }
+.btb-board__level dl { margin: 12px 0 14px; display: grid; gap: 10px; }
+.btb-board__level dl > div { display: grid; grid-template-columns: 62px minmax(0, 1fr); align-items: center; gap: 10px; font-size: 16px; }
+.btb-board__level dd { display: flex; align-items: center; gap: 10px; margin: 0; white-space: nowrap; }
+.btb-board__bar { flex: 1; height: 26px; border-radius: 8px; overflow: hidden; background: var(--btb-wall-low); }
+.btb-board__bar b { display: block; height: 100%; background: var(--btb-paper); }
+.btb-board__bar--tagalog b { background: var(--btb-bot-screen); }
+.btb-board__bar--taglish b { background: var(--btb-bot); }
+@media (max-width: 899px) {
+  .btb-board__inside { padding: 12px 12px 32px; }
+  .btb-board__top { gap: 8px; margin-bottom: 18px; }
+  .btb-board__top .btb-heading { font-size: clamp(26px, 8.6cqw, 52px); }
+  .btb-board__top .btb-back { padding: 10px 12px; font-size: 17px; }
+  .btb-board__top .btb-stamp { padding: 13px 14px; font-size: 19px; }
+  .btb-board__cards { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .btb-board__live { padding: 18px 18px 20px; border-radius: 20px; }
+  .btb-board__totals strong { font-size: 72px; }
+  .btb-board__totals span { font-size: 18px; }
+  .btb-board h2 { font-size: 27px; }
+  .btb-board p { font-size: 17px; }
 }
 
 @keyframes btbStamp { from { transform: rotate(-8deg) scale(2.4); opacity: 0; } to { transform: rotate(-8deg); opacity: 1; } }
