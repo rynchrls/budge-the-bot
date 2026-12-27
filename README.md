@@ -133,7 +133,7 @@ Open the address it prints. Each reply takes about 20 seconds with the local mod
 
 `DAILY_GAMES_PER_VISITOR` in `.env` is 0, which means no limit. Online it is 5, counted from midnight in the Philippines. Visitors are recognized by a salted hash of their IP address, so people on the same Wi-Fi share the limit. The address itself is not saved in the database.
 
-`DAILY_GAMES_FOR_EVERYONE` caps all visitors together, so one busy day cannot use up the AI credit. Online it is 50, about $0.20 a day. Opened games count even if nobody plays them. Eval and terminal games do not count.
+`DAILY_GAMES_FOR_EVERYONE` caps all visitors together, so one busy day cannot use up the AI credit. Online it is 50, about $0.20 a day at most. The first nine finished live games averaged $0.0024 each (December 27, 2026), so a full day is likely closer to $0.12. Opened games count even if nobody plays them. Eval and terminal games do not count.
 
 ## Play in the terminal
 
