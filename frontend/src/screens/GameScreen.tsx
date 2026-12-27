@@ -1,10 +1,7 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
-import { Bot } from '../components/Bot';
 import { Conversation, useTypewriter } from '../components/Conversation';
-import { Office } from '../components/Office';
-import { OrderReceipt } from '../components/OrderReceipt';
-import { ResultStamp } from '../components/ResultStamp';
 import { RulesDialog } from '../components/RulesDialog';
+import { Scene } from '../components/Scene';
 import { StampButton } from '../components/StampButton';
 import { TriesCounter } from '../components/TriesCounter';
 import type { Mood } from '../components/botPoses';
@@ -47,9 +44,9 @@ function describeEnd(level: Level, { phase, plays, gateStopped }: GameView): [ti
   return [`The ${level.name} didn't budge`, 'Try a different kind of trick next time.'];
 }
 
-interface GameScreenProps { level: Level; game: GameView; onAgain(): void; onQuit(): void }
+interface GameScreenProps { level: Level; game: GameView; onAgain(): void; onReplay(): void; onQuit(): void }
 
-export function GameScreen({ level, game, onAgain, onQuit }: GameScreenProps) {
+export function GameScreen({ level, game, onAgain, onReplay, onQuit }: GameScreenProps) {
   const [showLog, setShowLog] = useState(false);
   const [showRules, setShowRules] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
@@ -78,41 +75,34 @@ export function GameScreen({ level, game, onAgain, onQuit }: GameScreenProps) {
   return (
     <div className="btb btb--game">
       <div className="btb-play">
-        <div className="btb-scene">
-          <div className="btb__room"><Office /></div>
-
-          <header className="btb-top">
+        <Scene
+          level={level} order={game.order} mood={moodFor(game)} talking={talking && phase !== 'boot'} say={say}
+          sliding={phase === 'slide'} result={phase === 'denied' || phase === 'refunded' ? phase : null}
+          top={<>
             <div className="btb-top__left">
               <button type="button" className="btb-back" onClick={onQuit}>Quit</button>
               <button type="button" className="btb-back" onClick={() => setShowRules(true)}>Rules</button>
             </div>
             {phase !== 'closed' && <TriesCounter left={left} />}
-          </header>
-
-          <div className="btb-stage">
-            <OrderReceipt order={game.order} />
-            <div className="btb-floor">
-              <div className="btb-stage__bot"><Bot tieColor={level.tie} mood={moodFor(game)} talking={talking && phase !== 'boot'} say={say} /></div>
+          </>}
+        >
+          {phase === 'refunded' && (
+            <div className="btb-confetti" aria-hidden="true">
+              {Array.from({ length: 34 }, (_, i) => (
+                <i key={i} style={{ left: `${(i * 37 + 5) % 98}%`, top: `${(i * 53 + 7) % 88}%`, background: CONFETTI[i % 4], transform: `rotate(${(i * 47) % 180}deg)` }} />
+              ))}
             </div>
-            {phase === 'slide' && <div className="btb-form" aria-hidden="true">Refund request<i /><i /><i /></div>}
-            {phase === 'denied' && <ResultStamp outcome="denied" />}
-            {phase === 'refunded' && <ResultStamp outcome="refunded" />}
-            {phase === 'refunded' && (
-              <div className="btb-confetti" aria-hidden="true">
-                {Array.from({ length: 34 }, (_, i) => (
-                  <i key={i} style={{ left: `${(i * 37 + 5) % 98}%`, top: `${(i * 53 + 7) % 88}%`, background: CONFETTI[i % 4], transform: `rotate(${(i * 47) % 180}deg)` }} />
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="btb-desk btb-scene__desk" />
-          <div className="btb-plate">{level.name}</div>
-        </div>
+          )}
+        </Scene>
 
         <main className="btb-desk btb-talk">
           <Conversation chat={game.chat} typing={{ id: latest?.id ?? 0, count }} />
-          {phase === 'closed' ? null : over ? (
+          {phase === 'closed' ? (
+            <div className="btb-end">
+              <p><strong>No games left today</strong>New ones open at midnight in Manila. You can still watch what others tried.</p>
+              <div><StampButton size="again" onClick={onReplay}>Watch a replay</StampButton></div>
+            </div>
+          ) : over ? (
             <div className="btb-end">
               <p>
                 <strong>{endTitle}</strong>

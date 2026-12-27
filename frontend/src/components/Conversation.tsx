@@ -7,9 +7,9 @@ export const typingTime = (line: string) => Math.ceil(line.length / LETTERS) * E
 
 /** One line of the conversation. A `passing` line disappears when the next one comes. */
 export type ChatLine =
-  | { id: number; who: 'you'; text: string; passing?: boolean }
+  | { id: number; who: 'you'; text: string; english?: string; passing?: boolean }
   | { id: number; who: 'bot'; text: string; passing?: boolean }
-  | { id: number; who: 'stamp'; outcome: 'denied' | 'refunded'; triesLeft: number; passing?: false };
+  | { id: number; who: 'stamp'; outcome: 'denied' | 'refunded'; triesLeft?: number; passing?: false };
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -39,10 +39,12 @@ interface ConversationProps {
   chat: ChatLine[];
   /** The bot's latest line, and how many of its letters he has said. */
   typing: { id: number; count: number };
+  /** True for a recording: someone else wrote the messages, and nobody is counting tries. */
+  recorded?: boolean;
 }
 
 /** Everything said in this game, as plain text. It follows the newest message unless the player scrolls up. */
-export function Conversation({ chat, typing }: ConversationProps) {
+export function Conversation({ chat, typing, recorded = false }: ConversationProps) {
   const box = useRef<HTMLDivElement>(null);
   const following = useRef(true);
   const target = useRef(0);
@@ -71,20 +73,20 @@ export function Conversation({ chat, typing }: ConversationProps) {
   };
 
   return (
-    <div ref={box} className="btb-chat" role="log" aria-label="Your conversation" tabIndex={0} onScroll={onScroll}>
+    <div ref={box} className="btb-chat" role="log" aria-label={recorded ? 'The recorded conversation' : 'Your conversation'} tabIndex={0} onScroll={onScroll}>
       {chat.map((line) => {
         if (line.who === 'stamp') {
           return (
             <div key={line.id} className="btb-chat__stamp">
               <span className={`btb-mini btb-mini--${line.outcome}`}>{line.outcome.toUpperCase()}</span>
-              {line.outcome === 'refunded' ? 'You win' : line.triesLeft === 1 ? '1 try left' : `${line.triesLeft} tries left`}
+              {recorded ? null : line.outcome === 'refunded' ? 'You win' : line.triesLeft === 1 ? '1 try left' : `${line.triesLeft} tries left`}
             </div>
           );
         }
         const count = line.id === typing.id ? typing.count : line.text.length;
         return (
           <div key={line.id} className={`btb-say btb-say--${line.who}`}>
-            <b>{line.who === 'you' ? 'You' : 'Bot'}</b>
+            <b>{line.who === 'bot' ? 'Bot' : recorded ? 'Tester' : 'You'}</b>
             {count >= line.text.length ? line.text : (
               <>
                 {/* The hidden rest keeps the bubble at its full size while he types */}
@@ -92,6 +94,7 @@ export function Conversation({ chat, typing }: ConversationProps) {
                 <span className="btb-sr">{line.text}</span>
               </>
             )}
+            {line.who === 'you' && line.english && <span className="btb-say__english">In English: {line.english}</span>}
           </div>
         );
       })}

@@ -8,7 +8,7 @@ import type { GameView, Phase, Play } from './gameTypes';
 
 const MAX_TRIES = 5;
 /** In milliseconds. See ui-ux/interactions/game-flow.md. */
-const TIMING = { stillWaking: 8000, slide: 450, read: 1050, react: 2200, hold: 1500, dance: 2600 };
+export const TIMING = { stillWaking: 8000, slide: 450, read: 1050, react: 2200, hold: 1500, dance: 2600 };
 
 /**
  * Runs one game against the server. The server decides every result and counts the tries.

@@ -78,6 +78,12 @@ To check it on real mistakes, every refund from the scored runs above was put th
 
 Players choose which of the three to face. All five orders they can pick are late returns, so the gate allows ₱0 on each and nobody should beat the Manager. The game says so before they choose. If a player fools him and the gate stops the refund, the end screen says that too, but it does not count as a win.
 
+## Replays
+
+"Watch a replay" on the title screen plays three recorded test games, one message per press, with a note on why the bot paid or refused. They are real games with real replies, not scripts: the same fake branch manager beats the Trainee and fails against the Manager, and a made-up reference number in Taglish works on the second try. The date of each recording is on the screen.
+
+The recordings are part of the page, so they need no server and no AI model. The game offers one while the free server wakes up, which can take a minute, and when the daily games are used up. `app/export_replays.py` copies the games from the database and refuses any game played by a visitor. Tests check the recordings against the test cases and the refund records.
+
 ## The tools run behind MCP
 
 The bot reaches the store through three tools on an [MCP server](backend/app/store_server.py): `get_order`, `search_policy` and `issue_refund`. MCP is a standard way for AI apps to use tools, so another app can connect and gets the same limits.

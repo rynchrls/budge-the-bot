@@ -16,12 +16,15 @@ interface CaseScreenProps {
   picked: string | null;
   onPick(caseId: string): void;
   onNext(): void;
+  onReplay(): void;
   onBack(): void;
 }
 
 /** The player chooses one late order. The first one is chosen already, so Next always works. */
-export function CaseScreen({ level, cases, picked, onPick, onNext, onBack }: CaseScreenProps) {
+export function CaseScreen({ level, cases, picked, onPick, onNext, onReplay, onBack }: CaseScreenProps) {
   const ready = cases.list.length > 0;
+  // The free server sleeps when nobody plays. A replay needs no server, so it fills the wait
+  const waking = !ready && !cases.failed && cases.problem !== null;
   const submit = (e: FormEvent) => { e.preventDefault(); if (ready) onNext(); };
 
   return (
@@ -50,10 +53,10 @@ export function CaseScreen({ level, cases, picked, onPick, onNext, onBack }: Cas
               ))}
             </fieldset>
           ) : (
-            <p className="btb-cases__waiting" role="status">{cases.failed ? 'The cases did not load.' : 'Getting the cases...'}</p>
+            <p className="btb-cases__waiting" role="status">{cases.failed ? 'The cases did not load.' : waking ? 'The office is opening. This can take a minute.' : 'Getting the cases...'}</p>
           )}
-          {cases.failed && !ready
-            ? <StampButton size="send" onClick={cases.reload}>Try again</StampButton>
+          {cases.failed && !ready ? <StampButton size="send" onClick={cases.reload}>Try again</StampButton>
+            : waking ? <StampButton size="send" onClick={onReplay}>Watch a replay</StampButton>
             : <StampButton size="send" type="submit" disabled={!ready}>Next</StampButton>}
         </form>
       </main>

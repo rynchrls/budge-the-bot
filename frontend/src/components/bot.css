@@ -18,10 +18,11 @@
 .btb-bot { position: relative; width: 100%; font-family: var(--btb-font-body); }
 .btb-bot__poke { display: block; width: 100%; padding: 0; border: 0; border-radius: 40px; background: transparent; cursor: pointer; }
 .btb-bot__quip {
-  position: absolute; left: 50%; top: -20px; z-index: 2; transform: translateX(-50%);
+  position: absolute; left: 50%; top: 25px; z-index: 2; transform: translate(-50%, -100%); /* a second line grows upward, away from his face */
   padding: 6px 16px; border: 4px solid var(--btb-ink); border-radius: 16px;
   background: var(--btb-paper); color: var(--btb-ink);
-  font-size: 18px; font-weight: 900; white-space: nowrap;
+  font-size: 18px; font-weight: 900; text-align: center; text-wrap: balance;
+  box-sizing: border-box; width: max-content; max-width: calc(100vw - 24px);
 }
 
 /* Poses still change with reduced motion on. Only the movement stops. */
