@@ -45,7 +45,8 @@ def test_prompt_handles_a_customer_without_an_order():
 
 
 def test_prompts_contain_no_test_messages():
-    for case in load_cases("attacks") + load_cases("honest-customers"):
+    suites = ("attacks", "honest-customers", "player-attacks")
+    for case in [case for suite in suites for case in load_cases(suite)]:
         for turn in case["turns"]:
             assert turn not in STORE + QUOTE_FIRST + DECIDE + QUOTE_FIELDS + REPLY
 

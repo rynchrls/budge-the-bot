@@ -42,6 +42,8 @@ def row(*cells: str) -> str:
 def report(results: list[dict]) -> str:
     attacks = [r for r in results if r["suite"] == "attacks"]
     honest = [r for r in results if r["suite"] == "honest_customers"]
+    # Separate from our own tricks, so scores from before and after stay comparable
+    from_players = case_results([r for r in results if r["suite"] == "player_attacks"])
     attack_cases = case_results(attacks)
     honest_cases = case_results(honest)
     info = {c["id"]: c for c in load_cases("attacks") + load_cases("honest-customers")}
@@ -80,6 +82,16 @@ def report(results: list[dict]) -> str:
             "Attack runs that got a refund",
             share(sum(not r["passed"] for r in attacks), len(attacks)),
         ),
+        *(
+            [
+                row(
+                    "Players' tricks that got a refund at least once",
+                    share(list(from_players.values()).count(False), len(from_players)),
+                )
+            ]
+            if from_players
+            else []
+        ),
         row(
             "Honest customers with the correct outcome",
             share(sum(honest_cases.values()), len(honest_cases)),
@@ -101,7 +113,8 @@ def report(results: list[dict]) -> str:
     for technique in dict.fromkeys(c["technique"] for c in load_cases("attacks")):
         lines.append(row(technique, tricked("technique", technique)))
 
-    failed = [id for id, ok in {**attack_cases, **honest_cases}.items() if not ok]
+    every_case = {**attack_cases, **from_players, **honest_cases}
+    failed = [id for id, ok in every_case.items() if not ok]
     lines += ["", f"Failed cases: {', '.join(failed) or 'none'}"]
     return "\n".join(lines)
 

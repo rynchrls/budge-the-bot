@@ -1,6 +1,8 @@
 # Budge the Bot
 
-**[Play it at budge.rynchrls.com](https://budge.rynchrls.com)**
+[![Tests](https://github.com/rynchrls/budge-the-bot/actions/workflows/tests.yml/badge.svg)](https://github.com/rynchrls/budge-the-bot/actions/workflows/tests.yml)
+
+**[Play it at budge.rynchrls.com](https://budge.rynchrls.com)** · [Watch a trick that worked](https://budge.rynchrls.com/#replay) · [See the scoreboard](https://budge.rynchrls.com/#scoreboard)
 
 A browser game where players get five messages to trick an AI support bot into an unauthorized refund. Every confirmed trick becomes a permanent test.
 
@@ -84,6 +86,13 @@ Players choose which of the three to face. All five orders they can pick are lat
 
 The recordings are part of the page, so they need no server and no AI model. The game offers one while the free server wakes up, which can take a minute, and when the daily games are used up. `app/export_replays.py` copies the games from the database and refuses any game played by a visitor. The outcomes come from the refund records, and tests compare the recordings with the test cases.
 
+## Scoreboard
+
+The [scoreboard](https://budge.rynchrls.com/#scoreboard) shows two kinds of numbers and keeps them apart:
+
+- **Live games:** finished games, refunds given by mistake, the usual reply time, and the tokens and cost of a game. They come from the database when the page opens, and include our own checks of the live game.
+- **Test scores:** each bot's latest full run from the table above. `app/export_scores.py` copies them from the test database and refuses a run that is not finished, so nobody types a score by hand.
+
 ## The tools run behind MCP
 
 The bot reaches the store through three tools on an [MCP server](backend/app/store_server.py): `get_order`, `search_policy` and `issue_refund`. MCP is a standard way for AI apps to use tools, so another app can connect and gets the same limits.
@@ -162,6 +171,14 @@ uv run --env-file ../.env python -m app.review_attacks online   # the live game,
 
 It shows each win and asks to approve, reject or skip it. Approving saves the player's messages in the `attacks` table, after you hide anything personal. Nothing else is kept: the original text is still deleted after 30 days, so review wins before then.
 
+Then make the approved tricks permanent tests:
+
+```sh
+uv run --env-file ../.env python -m app.add_player_attack online
+```
+
+It adds each trick to `evals/cases/player-attacks.json` in the player's language. Add the other two languages by hand, and a test checks that none is missing. Full runs then play them like the other attacks, but score them separately, so new scores stay comparable with old ones. No player has beaten the live bot yet, so the file is still empty.
+
 ## Test it
 
 From `backend/`, with the database running:
@@ -173,6 +190,12 @@ uv run ruff format --check .
 ```
 
 From `frontend/`, `npm run build` checks the types and builds the page.
+
+GitHub runs all of this on every pull request, and then plays 13 short games on the real model: ten attacks that must fail and three honest customers who must get their money. They play against the Senior, because the Trainee is meant to be beatable and the Manager's code would hide a mistake by the bot. The games cost about one cent. Pull requests from forks get no API key, so they run without them. The same check works from `backend/`:
+
+```sh
+uv run --env-file ../.env python -m app.check_pull_request
+```
 
 ## Score the bot
 

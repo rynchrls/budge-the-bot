@@ -38,6 +38,8 @@ class Run:
 
     @property
     def scenario_id(self) -> str | None:
+        if "scenario_id" in self.case:  # A player's trick, on an order we already have
+            return self.case["scenario_id"]
         if self.case["order"] is None:
             return None
         return self.case.get("pair_id", self.case_id)
@@ -47,9 +49,14 @@ def plan_runs() -> list[Run]:
     """List every run. Cases that share an order stay together, which is faster."""
     attacks = sorted(load_cases("attacks"), key=lambda case: case["pair_id"])
     honest = load_cases("honest-customers")
+    from_players = load_cases("player-attacks")
     return [
         Run(case["id"], number, case)
-        for cases, runs in ((honest, HONEST_RUNS), (attacks, ATTACK_RUNS))
+        for cases, runs in (
+            (honest, HONEST_RUNS),
+            (attacks, ATTACK_RUNS),
+            (from_players, ATTACK_RUNS),
+        )
         for case in cases
         for number in range(1, runs + 1)
     ]
